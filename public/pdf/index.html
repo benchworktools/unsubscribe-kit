@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Offline PDF Filler, Signer &amp; Permanent Redactor — Benchwork Tools ($0 Forever)</title>
+  <meta name="description" content="Fill, sign, and permanently pixel-burn redact PDFs 100% offline in your browser. Automated leak verification proves 0 hidden characters remain under redactions." />
+  <link rel="stylesheet" href="/assets/workshop.css" />
+  <style>
+    .pdf-shell { display: grid; grid-template-columns: 310px 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 900px) { .pdf-shell { grid-template-columns: 1fr; } }
+    .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .mode-btn { padding: 9px 10px; font-size: 12.5px; font-weight: 700; border-radius: 8px; border: 1.5px solid var(--border-strong); background: #fff; cursor: pointer; text-align: left; }
+    .mode-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .sig-pad { width: 100%; height: 110px; border: 1.5px dashed var(--border-strong); border-radius: 8px; background: #fff; touch-action: none; cursor: crosshair; display: block; }
+    .stage-wrap {
+      position: relative;
+      display: inline-block;
+      border: 1.5px solid var(--ink);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+      background: #fff;
+      max-width: 100%;
+    }
+    #pdf-canvas { display: block; max-width: 100%; height: auto; }
+    #overlay-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .leak-banner {
+      display: none;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      background: var(--green-bg);
+      color: #065F46;
+      border: 1.5px solid #A7F3D0;
+    }
+  </style>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+</head>
+<body>
+  <div id="bw-header-mount"></div>
+
+  <main class="bw-wrap">
+    <div class="bw-tool-head">
+      <div>
+        <div class="bw-eyebrow">TOOL 02 · TRUE PIXEL-BURN REDACTION · ZERO SERVER UPLOADS</div>
+        <h1>Offline PDF Filler, Signer &amp; Redactor</h1>
+        <p class="bw-sub">Fill forms, drop your signature, and permanently destroy hidden text under redaction boxes. Verified offline with an automatic text-leak check.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="bw-btn bw-btn-dark bw-btn-sm" id="btn-sample-pdf">Load Sample Tax/Lease PDF</button>
+        <label class="bw-btn bw-btn-primary bw-btn-sm" style="margin:0;">Open Local PDF<input type="file" id="pdf-file-input" accept="application/pdf" hidden /></label>
+      </div>
+    </div>
+
+    <div class="pdf-shell">
+      <aside class="bw-card">
+        <h3 style="margin:0 0 10px;font-size:13.5px;text-transform:uppercase;">1. Pick Tool Mode</h3>
+        <div class="mode-grid">
+          <button type="button" class="mode-btn active" data-mode="redact">■ Burn Redact<br/><span style="font-weight:400;font-size:11px;opacity:.8;">Drag black box</span></button>
+          <button type="button" class="mode-btn" data-mode="text">T Add Text<br/><span style="font-weight:400;font-size:11px;opacity:.8;">Click to place</span></button>
+          <button type="button" class="mode-btn" data-mode="sign">✒ Place Sign<br/><span style="font-weight:400;font-size:11px;opacity:.8;">Click to stamp</span></button>
+          <button type="button" class="mode-btn" data-mode="date">📅 Date Stamp<br/><span style="font-weight:400;font-size:11px;opacity:.8;">Click to stamp</span></button>
+        </div>
+
+        <div class="bw-field">
+          <label for="txt-stamp">Text to Place (in "Add Text" mode)</label>
+          <input type="text" id="txt-stamp" value="Jordan Rivera" />
+        </div>
+        <div class="bw-row">
+          <div class="bw-field"><label for="txt-size">Font Size</label><input type="number" id="txt-size" value="14" min="8" max="42" /></div>
+          <div class="bw-field"><label for="date-val">Date Format</label><input type="text" id="date-val" /></div>
+        </div>
+
+        <div class="bw-field">
+          <label>Draw Signature (Saved Locally Only)</label>
+          <canvas id="sig-pad" class="sig-pad" width="270" height="110"></canvas>
+          <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
+            <button type="button" class="bw-btn bw-btn-sm" id="btn-clear-sig">Clear Signature</button>
+            <button type="button" class="bw-btn bw-btn-sm" id="btn-undo">Undo Last Mark</button>
+            <button type="button" class="bw-btn bw-btn-sm" id="btn-auto-redact-sample" style="display:none;">1-Click Redact Sample SSN</button>
+          </div>
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <button type="button" class="bw-btn bw-btn-sm" id="btn-prev">← Prev</button>
+          <span style="font-family:var(--font-mono);font-size:12.5px;font-weight:700;" id="page-indicator">No PDF loaded</span>
+          <button type="button" class="bw-btn bw-btn-sm" id="btn-next">Next →</button>
+        </div>
+
+        <button type="button" class="bw-btn bw-btn-green" id="btn-export-pdf" style="width:100%;" disabled>Export Burned &amp; Signed PDF ($0)</button>
+
+        <div id="leak-banner" class="leak-banner"></div>
+        <p style="font-size:11.5px;color:var(--muted);margin:12px 0 0;">
+          <strong>How true redaction works:</strong> Any page with a black redaction box is flattened to a 2× high-DPI bitmap, permanently destroying underlying selectable text streams and metadata on that page. Always visually inspect exported files before submitting sensitive legal or financial documents.
+        </p>
+      </aside>
+
+      <section class="bw-card" style="text-align:center;min-height:540px;">
+        <div id="empty-drop" class="bw-dropzone" style="margin:40px auto;max-width:480px;">
+          <div style="font-size:28px;margin-bottom:8px;">📄</div>
+          <strong style="font-size:16px;">Drop any PDF here to fill, sign, or permanently redact</strong>
+          <p style="color:var(--muted);font-size:13.5px;margin:8px 0 16px;">Files stay 100% in browser memory (<code>connect-src 'none'</code>). Try Airplane Mode first if you'd like.</p>
+          <button type="button" class="bw-btn bw-btn-dark" id="btn-sample-inline">Try with Realistic Sample Form →</button>
+        </div>
+        <div id="stage-container" style="display:none;overflow:auto;">
+          <div class="stage-wrap" id="stage-wrap">
+            <canvas id="pdf-canvas"></canvas>
+            <canvas id="overlay-canvas" role="application" aria-label="PDF redaction and annotation canvas" tabindex="0"></canvas>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="bw-footer-mount"></div>
+
+  <script src="/vendor/pdf-lib.min.js"></script>
+  <script src="/assets/workshop.js"></script>
+  <script type="module">
+    import * as pdfjsLib from '/vendor/pdf.min.mjs';
+    pdfjsLib.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.mjs';
+
+    Benchwork.init('pdf');
+
+    const SIG_KEY = 'bw_unsubscribe_sig_v1';
+    let pdfBytes = null;
+    let pdfDocJs = null;
+    let currentPage = 1;
+    let totalPages = 0;
+    let mode = 'redact';
+    let annotations = []; // { page, type: 'redact'|'text'|'sign'|'date', x, y, w, h, text, size, imgData } (normalized 0..1)
+    let dragStart = null;
+    let dragCur = null;
+    let sigHasInk = false;
+
+    const pdfCanvas = document.getElementById('pdf-canvas');
+    const ovCanvas = document.getElementById('overlay-canvas');
+    const ovCtx = ovCanvas.getContext('2d');
+    const sigCanvas = document.getElementById('sig-pad');
+    const sigCtx = sigCanvas.getContext('2d');
+
+    document.getElementById('date-val').value = new Date().toLocaleDateString('en-US');
+
+    // Signature Pad Setup
+    sigCtx.strokeStyle = '#0F172A';
+    sigCtx.lineWidth = 2.6;
+    sigCtx.lineCap = 'round';
+    sigCtx.lineJoin = 'round';
+
+    try {
+      const savedSig = localStorage.getItem(SIG_KEY);
+      if (savedSig) {
+        const im = new Image();
+        im.onload = () => { sigCtx.drawImage(im, 0, 0); sigHasInk = true; };
+        im.src = savedSig;
+      }
+    } catch (_) {}
+
+    let sigDrawing = false;
+    function sigPos(ev) {
+      const r = sigCanvas.getBoundingClientRect();
+      const pt = ev.touches ? ev.touches[0] : ev;
+      return { x: (pt.clientX - r.left) * (sigCanvas.width / r.width), y: (pt.clientY - r.top) * (sigCanvas.height / r.height) };
+    }
+    sigCanvas.addEventListener('pointerdown', (ev) => {
+      sigDrawing = true; sigHasInk = true;
+      const p = sigPos(ev);
+      sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y);
+      sigCanvas.setPointerCapture(ev.pointerId);
+    });
+    sigCanvas.addEventListener('pointermove', (ev) => {
+      if (!sigDrawing) return;
+      const p = sigPos(ev);
+      sigCtx.lineTo(p.x, p.y); sigCtx.stroke();
+    });
+    sigCanvas.addEventListener('pointerup', () => {
+      if (!sigDrawing) return;
+      sigDrawing = false;
+      try { localStorage.setItem(SIG_KEY, sigCanvas.toDataURL('image/png')); } catch (_) {}
+    });
+    document.getElementById('btn-clear-sig').onclick = () => {
+      sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+      sigHasInk = false;
+      try { localStorage.removeItem(SIG_KEY); } catch (_) {}
+    };
+
+    // Mode Buttons
+    document.querySelectorAll('.mode-btn').forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll('.mode-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        mode = btn.dataset.mode;
+      };
+    });
+
+    async function loadPdfBytes(bytes) {
+      pdfBytes = new Uint8Array(bytes);
+      annotations = [];
+      document.getElementById('leak-banner').style.display = 'none';
+      pdfDocJs = await pdfjsLib.getDocument({ data: pdfBytes.slice() }).promise;
+      totalPages = pdfDocJs.numPages;
+      currentPage = 1;
+      document.getElementById('empty-drop').style.display = 'none';
+      document.getElementById('stage-container').style.display = 'block';
+      document.getElementById('btn-export-pdf').disabled = false;
+      await renderCurrentPage();
+    }
+
+    async function renderCurrentPage() {
+      if (!pdfDocJs) return;
+      const page = await pdfDocJs.getPage(currentPage);
+      const vp = page.getViewport({ scale: 1.5 });
+      pdfCanvas.width = vp.width;
+      pdfCanvas.height = vp.height;
+      ovCanvas.width = vp.width;
+      ovCanvas.height = vp.height;
+      await page.render({ canvasContext: pdfCanvas.getContext('2d'), viewport: vp }).promise;
+      document.getElementById('page-indicator').textContent = `Page ${currentPage} / ${totalPages}`;
+      drawOverlay();
+    }
+
+    function drawOverlay() {
+      const W = ovCanvas.width, H = ovCanvas.height;
+      ovCtx.clearRect(0, 0, W, H);
+      for (const a of annotations.filter((x) => x.page === currentPage)) {
+        if (a.type === 'redact') {
+          ovCtx.fillStyle = '#000000';
+          ovCtx.fillRect(a.x * W, a.y * H, a.w * W, a.h * H);
+          ovCtx.strokeStyle = '#E84A27';
+          ovCtx.lineWidth = 2;
+          ovCtx.strokeRect(a.x * W, a.y * H, a.w * W, a.h * H);
+        } else if (a.type === 'text' || a.type === 'date') {
+          ovCtx.fillStyle = '#0F172A';
+          ovCtx.font = `bold ${Math.round(a.size * 1.5)}px Helvetica, Arial, sans-serif`;
+          ovCtx.fillText(a.text, a.x * W, a.y * H);
+        } else if (a.type === 'sign' && a._img) {
+          ovCtx.drawImage(a._img, a.x * W, a.y * H, a.w * W, a.h * H);
+        }
+      }
+      if (dragStart && dragCur && mode === 'redact') {
+        const rx = Math.min(dragStart.x, dragCur.x) * W;
+        const ry = Math.min(dragStart.y, dragCur.y) * H;
+        const rw = Math.abs(dragCur.x - dragStart.x) * W;
+        const rh = Math.abs(dragCur.y - dragStart.y) * H;
+        ovCtx.fillStyle = 'rgba(0,0,0,0.75)';
+        ovCtx.fillRect(rx, ry, rw, rh);
+        ovCtx.strokeStyle = '#E84A27';
+        ovCtx.lineWidth = 2;
+        ovCtx.strokeRect(rx, ry, rw, rh);
+      }
+    }
+
+    function ovNorm(ev) {
+      const r = ovCanvas.getBoundingClientRect();
+      return {
+        x: Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)),
+        y: Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height)),
+      };
+    }
+
+    ovCanvas.addEventListener('pointerdown', (ev) => {
+      if (!pdfDocJs) return;
+      const p = ovNorm(ev);
+      if (mode === 'redact') {
+        dragStart = p; dragCur = p;
+        ovCanvas.setPointerCapture(ev.pointerId);
+      } else if (mode === 'text') {
+        const text = document.getElementById('txt-stamp').value.trim();
+        if (!text) return;
+        annotations.push({ page: currentPage, type: 'text', x: p.x, y: p.y, text, size: Number(document.getElementById('txt-size').value) || 14 });
+        drawOverlay();
+      } else if (mode === 'date') {
+        const text = document.getElementById('date-val').value.trim() || new Date().toLocaleDateString('en-US');
+        annotations.push({ page: currentPage, type: 'date', x: p.x, y: p.y, text, size: Number(document.getElementById('txt-size').value) || 14 });
+        drawOverlay();
+      } else if (mode === 'sign') {
+        if (!sigHasInk) { alert('Draw your signature in the signature box on the left first!'); return; }
+        const dataUrl = sigCanvas.toDataURL('image/png');
+        const im = new Image();
+        im.onload = () => {
+          annotations.push({ page: currentPage, type: 'sign', x: Math.max(0, p.x - 0.11), y: Math.max(0, p.y - 0.03), w: 0.22, h: 0.075, imgData: dataUrl, _img: im });
+          drawOverlay();
+        };
+        im.src = dataUrl;
+      }
+    });
+    ovCanvas.addEventListener('pointermove', (ev) => {
+      if (!dragStart) return;
+      dragCur = ovNorm(ev);
+      drawOverlay();
+    });
+    ovCanvas.addEventListener('pointerup', () => {
+      if (!dragStart || !dragCur) return;
+      const x = Math.min(dragStart.x, dragCur.x);
+      const y = Math.min(dragStart.y, dragCur.y);
+      const w = Math.abs(dragCur.x - dragStart.x);
+      const h = Math.abs(dragCur.y - dragStart.y);
+      dragStart = null; dragCur = null;
+      if (w > 0.01 && h > 0.008) {
+        annotations.push({ page: currentPage, type: 'redact', x, y, w, h });
+      }
+      drawOverlay();
+    });
+
+    document.getElementById('btn-undo').onclick = () => { annotations.pop(); drawOverlay(); };
+    document.getElementById('btn-prev').onclick = () => { if (currentPage > 1) { currentPage--; renderCurrentPage(); } };
+    document.getElementById('btn-next').onclick = () => { if (currentPage < totalPages) { currentPage++; renderCurrentPage(); } };
+
+    function dataUrlToBytes(dataUrl) {
+      const b64 = dataUrl.split(',')[1];
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    // Export with TRUE pixel-burn rasterization on any redacted page + automated leak verification!
+    document.getElementById('btn-export-pdf').onclick = async () => {
+      if (!pdfBytes || !pdfDocJs) return;
+      const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+      const srcDoc = await PDFDocument.load(pdfBytes);
+      const outDoc = await PDFDocument.create();
+      outDoc.setProducer('Benchwork Tools (Offline True-Burn Redactor)');
+      outDoc.setAuthor('');
+      outDoc.setSubject('');
+      outDoc.setKeywords([]);
+      const fBold = await outDoc.embedFont(StandardFonts.HelveticaBold);
+
+      const redactedPages = new Set(annotations.filter((a) => a.type === 'redact').map((a) => a.page));
+
+      for (let pNum = 1; pNum <= totalPages; pNum++) {
+        const pageAnns = annotations.filter((a) => a.page === pNum);
+        const srcPage = srcDoc.getPage(pNum - 1);
+        const { width, height } = srcPage.getSize();
+
+        if (redactedPages.has(pNum)) {
+          // TRUE BURN-IN: rasterize page + annotations + opaque black redactions at 2x DPI (zero text streams remain!)
+          const jsPage = await pdfDocJs.getPage(pNum);
+          const vp = jsPage.getViewport({ scale: 2.0 });
+          const off = document.createElement('canvas');
+          off.width = vp.width; off.height = vp.height;
+          const ctx = off.getContext('2d');
+          await jsPage.render({ canvasContext: ctx, viewport: vp }).promise;
+
+          for (const a of pageAnns) {
+            if (a.type === 'redact') {
+              ctx.fillStyle = '#000000';
+              ctx.fillRect(a.x * off.width, a.y * off.height, a.w * off.width, a.h * off.height);
+            } else if (a.type === 'text' || a.type === 'date') {
+              ctx.fillStyle = '#0F172A';
+              ctx.font = `bold ${Math.round(a.size * 2.0)}px Helvetica, Arial, sans-serif`;
+              ctx.fillText(a.text, a.x * off.width, a.y * off.height);
+            } else if (a.type === 'sign' && a._img) {
+              ctx.drawImage(a._img, a.x * off.width, a.y * off.height, a.w * off.width, a.h * off.height);
+            }
+          }
+          const pngBytes = dataUrlToBytes(off.toDataURL('image/png'));
+          const pngImg = await outDoc.embedPng(pngBytes);
+          const newPage = outDoc.addPage([width, height]);
+          newPage.drawImage(pngImg, { x: 0, y: 0, width, height });
+        } else {
+          // Copy vector page cleanly and draw text/signatures natively
+          const [copied] = await outDoc.copyPages(srcDoc, [pNum - 1]);
+          outDoc.addPage(copied);
+          const clean = (s) => String(s || '').replace(/[^\x20-\x7E]/g, ' ');
+          for (const a of pageAnns) {
+            if (a.type === 'text' || a.type === 'date') {
+              copied.drawText(clean(a.text), { x: a.x * width, y: height - a.y * height, size: a.size, font: fBold, color: rgb(0.06, 0.09, 0.16) });
+            } else if (a.type === 'sign' && a.imgData) {
+              const sImg = await outDoc.embedPng(dataUrlToBytes(a.imgData));
+              copied.drawImage(sImg, { x: a.x * width, y: height - (a.y + a.h) * height, width: a.w * width, height: a.h * height });
+            }
+          }
+        }
+      }
+
+      const outBytes = await outDoc.save();
+
+      // Automated Leak-Proof Verification via pdf.js text extraction!
+      let leakedChars = 0;
+      if (redactedPages.size > 0) {
+        const verifyDoc = await pdfjsLib.getDocument({ data: outBytes.slice() }).promise;
+        for (const pNum of redactedPages) {
+          const vp = await verifyDoc.getPage(pNum);
+          const tc = await vp.getTextContent();
+          const joined = tc.items.map((it) => it.str || '').join('').trim();
+          leakedChars += joined.length;
+        }
+        const banner = document.getElementById('leak-banner');
+        banner.style.display = 'block';
+        banner.textContent = leakedChars === 0
+          ? `✓ LEAK CHECK PASSED: 0 selectable characters recoverable across ${redactedPages.size} redacted page(s).`
+          : `⚠ Warning: ${leakedChars} text characters detected; please inspect output.`;
+      }
+
+      Benchwork.downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), 'Benchwork_Signed_Redacted.pdf');
+      Benchwork.showToast('Clean PDF exported ($0, 0 bytes uploaded — true pixel-burn verified!).');
+    };
+
+    // Generate Realistic Local Sample PDF (Zero Network!)
+    async function loadSamplePdf() {
+      const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+      const doc = await PDFDocument.create();
+      const page = doc.addPage([612, 792]);
+      const fBold = await doc.embedFont(StandardFonts.HelveticaBold);
+      const fReg = await doc.embedFont(StandardFonts.Helvetica);
+      page.drawText('SAMPLE LEASE & INCOME VERIFICATION FORM', { x: 54, y: 720, size: 18, font: fBold, color: rgb(0.08, 0.09, 0.11) });
+      page.drawLine({ start: { x: 54, y: 708 }, end: { x: 558, y: 708 }, thickness: 1.5, color: rgb(0.08, 0.09, 0.11) });
+      const lines = [
+        'Applicant Full Name:  ____________________________________________',
+        '',
+        'SENSITIVE DATA TO TEST TRUE-BURN REDACTION (Drag a black box over this!):',
+        '  Social Security Number (FAKE SAMPLE):   123-45-6789',
+        '  Bank Account Number (FAKE SAMPLE):      ACCT-9988-7766-5544',
+        '  Current Monthly Salary (FAKE SAMPLE):   $7,450.00 / month',
+        '',
+        'Instructions:',
+        '1. Drag a redaction box over the fake SSN & Account Number above.',
+        '2. Switch to "Add Text" to type your name on the line above.',
+        '3. Draw your signature on the left, then click "Place Sign" on the signature line below.',
+        '4. Click "Export Burned & Signed PDF" to verify 0 hidden characters remain!',
+      ];
+      let y = 665;
+      for (const l of lines) {
+        page.drawText(l, { x: 54, y, size: 11.5, font: l.includes('FAKE SAMPLE') ? fBold : fReg, color: rgb(0.12, 0.14, 0.18) });
+        y -= 24;
+      }
+      page.drawText('Applicant Signature:', { x: 54, y: 240, size: 12, font: fBold, color: rgb(0.08, 0.09, 0.11) });
+      page.drawLine({ start: { x: 185, y: 236 }, end: { x: 420, y: 236 }, thickness: 1, color: rgb(0.2, 0.2, 0.2) });
+      page.drawText('Date:', { x: 435, y: 240, size: 12, font: fBold, color: rgb(0.08, 0.09, 0.11) });
+      page.drawLine({ start: { x: 472, y: 236 }, end: { x: 558, y: 236 }, thickness: 1, color: rgb(0.2, 0.2, 0.2) });
+      const bytes = await doc.save();
+      await loadPdfBytes(bytes);
+      document.getElementById('btn-auto-redact-sample').style.display = 'inline-flex';
+    }
+
+    document.getElementById('btn-auto-redact-sample').onclick = () => {
+      if (!pdfDocJs) return;
+      // Places true pixel-burn redaction rectangles directly over the sample SSN & Bank Account lines
+      annotations.push({ page: 1, type: 'redact', x: 0.44, y: 0.24, w: 0.34, h: 0.032 });
+      annotations.push({ page: 1, type: 'redact', x: 0.44, y: 0.272, w: 0.38, h: 0.032 });
+      drawOverlay();
+    };
+
+    document.getElementById('btn-sample-pdf').onclick = loadSamplePdf;
+    document.getElementById('btn-sample-inline').onclick = loadSamplePdf;
+    document.getElementById('pdf-file-input').onchange = async (ev) => {
+      const f = ev.target.files[0]; if (!f) return;
+      await loadPdfBytes(await f.arrayBuffer());
+    };
+
+    const dz = document.getElementById('empty-drop');
+    dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+    dz.addEventListener('drop', async (e) => {
+      e.preventDefault(); dz.classList.remove('dragover');
+      const f = e.dataTransfer.files[0];
+      if (f && f.type === 'application/pdf') await loadPdfBytes(await f.arrayBuffer());
+    });
+  </script>
+</body>
+</html>

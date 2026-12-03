@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>No-Watermark Invoice &amp; Estimate Studio — Benchwork Tools ($0 Forever)</title>
+  <meta name="description" content="Create client-ready vector PDF invoices and estimates 100% offline. 1-click Estimate to Invoice, embedded Scan-to-Pay QR, saved local client memory, zero watermarks." />
+  <link rel="stylesheet" href="/assets/workshop.css" />
+  <style>
+    .inv-layout { display: grid; grid-template-columns: minmax(340px, 1fr) minmax(360px, 1fr); gap: 20px; align-items: start; }
+    @media (max-width: 960px) { .inv-layout { grid-template-columns: 1fr; } }
+    .line-row { display: grid; grid-template-columns: 2.2fr 0.65fr 0.85fr auto; gap: 6px; margin-bottom: 8px; align-items: center; }
+    @media (max-width: 560px) { .line-row { grid-template-columns: 1fr 1fr; } }
+    .inv-paper {
+      background: #fff;
+      border: 1.5px solid var(--ink);
+      border-radius: 6px;
+      padding: 28px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+      color: #111827;
+      position: sticky;
+      top: 76px;
+    }
+    .inv-table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 13px; }
+    .inv-table th { text-align: left; border-bottom: 2px solid #16181A; padding: 7px 6px; font-size: 11px; text-transform: uppercase; color: #4B5563; }
+    .inv-table td { border-bottom: 1px solid #E5E7EB; padding: 8px 6px; }
+    .inv-table .num { text-align: right; font-family: var(--font-mono); }
+    .inv-totals { margin-left: auto; max-width: 260px; font-size: 13.5px; }
+    .inv-totals div { display: flex; justify-content: space-between; padding: 4px 0; }
+    .inv-grand { border-top: 2px solid #16181A; margin-top: 4px; padding-top: 8px !important; font-weight: 800; font-size: 16px; }
+  </style>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+</head>
+<body>
+  <div id="bw-header-mount"></div>
+
+  <main class="bw-wrap">
+    <div class="bw-tool-head">
+      <div>
+        <div class="bw-eyebrow">TOOL 03 · ZERO WATERMARKS · ZERO MONTHLY CAPS</div>
+        <h1>No-Watermark Invoice &amp; Estimate Studio</h1>
+        <p class="bw-sub">Saved locally on your device with auto-incrementing invoice numbers, 1-click Estimate → Invoice flip, and an optional Scan-to-Pay QR right on the PDF.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="bw-btn bw-btn-dark bw-btn-sm" id="btn-flip-type">Flip to Estimate</button>
+        <button type="button" class="bw-btn bw-btn-sm" id="btn-next-num">Next Invoice # →</button>
+      </div>
+    </div>
+
+    <div class="inv-layout">
+      <section class="bw-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+          <h3 style="margin:0;font-size:14px;text-transform:uppercase;">Your Business (Auto-Saved Locally)</h3>
+          <label class="bw-btn bw-btn-sm" style="margin:0;">Upload Logo (PNG/JPG)<input type="file" id="inv-logo-input" accept="image/png,image/jpeg" hidden /></label>
+        </div>
+        <div class="bw-row">
+          <div class="bw-field"><label>Business / Your Name</label><input type="text" id="i-from-name" /></div>
+          <div class="bw-field"><label>Email / Phone</label><input type="text" id="i-from-contact" /></div>
+        </div>
+        <div class="bw-field"><label>Address</label><input type="text" id="i-from-addr" /></div>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+          <h3 style="margin:0;font-size:14px;text-transform:uppercase;">Bill To (Client)</h3>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <select id="saved-clients" style="width:auto;padding:5px 8px;font-size:12px;"><option value="">Saved clients…</option></select>
+            <button type="button" class="bw-btn bw-btn-sm" id="btn-save-client">Save Client</button>
+          </div>
+        </div>
+        <div class="bw-row">
+          <div class="bw-field"><label>Client Name</label><input type="text" id="i-to-name" /></div>
+          <div class="bw-field"><label>Client Email</label><input type="text" id="i-to-email" /></div>
+        </div>
+        <div class="bw-field"><label>Client Address</label><input type="text" id="i-to-addr" /></div>
+
+        <div class="bw-row-3">
+          <div class="bw-field"><label>Number</label><input type="text" id="i-num" /></div>
+          <div class="bw-field"><label>Issue Date</label><input type="date" id="i-date" /></div>
+          <div class="bw-field"><label>Due Date</label><input type="date" id="i-due" /></div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin:12px 0 8px;">
+          <h3 style="margin:0;font-size:14px;text-transform:uppercase;">Line Items</h3>
+          <button type="button" class="bw-btn bw-btn-sm" id="btn-add-line">+ Add Item</button>
+        </div>
+        <div id="line-items"></div>
+
+        <div class="bw-row-3" style="margin-top:12px;">
+          <div class="bw-field">
+            <label>Currency</label>
+            <select id="i-curr">
+              <option value="$">USD ($)</option>
+              <option value="€">EUR (€)</option>
+              <option value="£">GBP (£)</option>
+              <option value="CA$">CAD (CA$)</option>
+            </select>
+          </div>
+          <div class="bw-field"><label>Tax %</label><input type="number" id="i-tax" step="0.1" min="0" /></div>
+          <div class="bw-field"><label>Discount ($)</label><input type="number" id="i-disc" step="1" min="0" /></div>
+        </div>
+
+        <div class="bw-field">
+          <label>Optional "Scan-to-Pay" Link (Venmo / PayPal / Stripe / Zelle URL)</label>
+          <input type="url" id="i-payurl" placeholder="https://venmo.com/u/yourhandle (embeds crisp QR on PDF)" />
+        </div>
+        <div class="bw-field" style="margin-bottom:0;">
+          <label>Payment Notes / Terms</label>
+          <textarea id="i-notes" rows="2"></textarea>
+        </div>
+      </section>
+
+      <section class="inv-paper">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border);gap:10px;flex-wrap:wrap;">
+          <span class="bw-badge bw-badge-green">Live Vector Preview · Zero Watermark</span>
+          <button type="button" class="bw-btn bw-btn-primary" id="btn-download-inv">Download Clean PDF ($0)</button>
+        </div>
+        <div id="inv-preview"></div>
+      </section>
+    </div>
+  </main>
+
+  <div id="bw-footer-mount"></div>
+
+  <script src="/vendor/pdf-lib.min.js"></script>
+  <script src="/vendor/qrcode.js"></script>
+  <script src="/assets/workshop.js"></script>
+  <script>
+    Benchwork.init('invoice');
+
+    const KEY = 'bw_unsubscribe_invoice_v1';
+    const CLIENTS_KEY = 'bw_unsubscribe_clients_v1';
+    const today = new Date().toISOString().slice(0, 10);
+    const due14 = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+
+    const DEFAULT_INV = {
+      docType: 'INVOICE',
+      fromName: 'Cedar Ridge Handyman & Carpentry',
+      fromContact: 'hello@cedarridge.example · (555) 812-4090',
+      fromAddr: '412 Oak St, Asheville, NC 28801',
+      logoDataUrl: '',
+      toName: 'Taylor Brooks',
+      toEmail: 'taylor.brooks@example.com',
+      toAddr: '88 Maple Ave, Asheville, NC 28801',
+      num: 'INV-0042',
+      date: today,
+      due: due14,
+      curr: '$',
+      tax: 0,
+      disc: 0,
+      payUrl: 'https://venmo.com/u/cedarridge-example',
+      notes: 'Thank you for your business! Payable within 14 days via check, Zelle, or by scanning the QR code.',
+      items: [
+        { desc: 'Kitchen cabinet hinge replacement & alignment (4 doors)', qty: 2, rate: 85 },
+        { desc: 'Custom pantry oak shelving installation', qty: 1, rate: 240 },
+        { desc: 'Hardware & finish materials', qty: 1, rate: 48 }
+      ]
+    };
+
+    let inv = loadInv();
+    let clients = loadClients();
+
+    function loadInv() {
+      try { const r = localStorage.getItem(KEY); if (r) return JSON.parse(r); } catch (_) {}
+      return JSON.parse(JSON.stringify(DEFAULT_INV));
+    }
+    function saveInv() { try { localStorage.setItem(KEY, JSON.stringify(inv)); } catch (_) {} }
+    function loadClients() {
+      try { const r = localStorage.getItem(CLIENTS_KEY); if (r) return JSON.parse(r); } catch (_) {}
+      return [];
+    }
+    function saveClients() { try { localStorage.setItem(CLIENTS_KEY, JSON.stringify(clients)); } catch (_) {} }
+
+    function calcTotals() {
+      const sub = inv.items.reduce((a, it) => a + (Number(it.qty) || 0) * (Number(it.rate) || 0), 0);
+      const disc = Math.max(0, Number(inv.disc) || 0);
+      const taxable = Math.max(0, sub - disc);
+      const taxAmt = taxable * ((Number(inv.tax) || 0) / 100);
+      return { sub, disc, taxAmt, total: taxable + taxAmt };
+    }
+
+    function fmt(n) { return `${inv.curr}${Number(n || 0).toFixed(2)}`; }
+
+    function buildQrCanvas(text, size) {
+      if (!text || !window.qrcode) return null;
+      const qr = window.qrcode(0, 'M');
+      qr.addData(text);
+      qr.make();
+      const count = qr.getModuleCount();
+      const canvas = document.createElement('canvas');
+      canvas.width = size; canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, size, size);
+      const quiet = 2;
+      const cell = size / (count + quiet * 2);
+      ctx.fillStyle = '#16181A';
+      for (let r = 0; r < count; r++) {
+        for (let c = 0; c < count; c++) {
+          if (qr.isDark(r, c)) {
+            ctx.fillRect(Math.floor((c + quiet) * cell), Math.floor((r + quiet) * cell), Math.ceil(cell), Math.ceil(cell));
+          }
+        }
+      }
+      return canvas;
+    }
+
+    function renderClientsDropdown() {
+      const sel = document.getElementById('saved-clients');
+      sel.innerHTML = '<option value="">Saved clients…</option>' +
+        clients.map((c, i) => `<option value="${i}">${Benchwork.escapeHtml(c.toName)}</option>`).join('');
+    }
+
+    function renderLines() {
+      const box = document.getElementById('line-items');
+      box.innerHTML = '';
+      inv.items.forEach((it, idx) => {
+        const row = document.createElement('div');
+        row.className = 'line-row';
+        row.innerHTML = `
+          <input type="text" placeholder="Item description" data-li="${idx}" data-k="desc" value="${Benchwork.escapeHtml(it.desc)}" />
+          <input type="number" step="0.5" min="0" placeholder="Qty" data-li="${idx}" data-k="qty" value="${it.qty}" />
+          <input type="number" step="0.01" min="0" placeholder="Rate" data-li="${idx}" data-k="rate" value="${it.rate}" />
+          <button type="button" class="bw-btn bw-btn-sm" data-rm="${idx}" title="Remove">×</button>
+        `;
+        box.appendChild(row);
+      });
+      box.querySelectorAll('[data-li]').forEach((inp) => {
+        inp.oninput = () => {
+          const i = Number(inp.dataset.li);
+          inv.items[i][inp.dataset.k] = inp.dataset.k === 'desc' ? inp.value : Number(inp.value);
+          saveInv(); renderPreview();
+        };
+      });
+      box.querySelectorAll('[data-rm]').forEach((btn) => {
+        btn.onclick = () => { inv.items.splice(Number(btn.dataset.rm), 1); saveInv(); renderLines(); renderPreview(); };
+      });
+    }
+
+    function renderPreview() {
+      const t = calcTotals();
+      document.getElementById('btn-flip-type').textContent = inv.docType === 'INVOICE' ? 'Flip to Estimate' : 'Convert Estimate → Invoice';
+      const qrCanvas = inv.payUrl && inv.payUrl.trim() ? buildQrCanvas(inv.payUrl.trim(), 96) : null;
+      const qrData = qrCanvas ? qrCanvas.toDataURL('image/png') : '';
+
+      document.getElementById('inv-preview').innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;">
+          <div>
+            ${inv.logoDataUrl ? `<img src="${inv.logoDataUrl}" alt="Logo" style="max-height:50px;max-width:160px;margin-bottom:8px;display:block;" />` : ''}
+            <div style="font-weight:800;font-size:18px;">${Benchwork.escapeHtml(inv.fromName)}</div>
+            <div style="font-size:12px;color:#4B5563;">${Benchwork.escapeHtml(inv.fromContact)}</div>
+            <div style="font-size:12px;color:#4B5563;">${Benchwork.escapeHtml(inv.fromAddr)}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-family:var(--font-mono);font-size:24px;font-weight:900;color:${inv.docType === 'ESTIMATE' ? '#B45309' : '#16181A'};">${inv.docType}</div>
+            <div style="font-family:var(--font-mono);font-size:13px;font-weight:700;">#${Benchwork.escapeHtml(inv.num)}</div>
+            <div style="font-size:12px;color:#4B5563;">Issued: ${Benchwork.escapeHtml(inv.date)}</div>
+            <div style="font-size:12px;color:#4B5563;">${inv.docType === 'ESTIMATE' ? 'Valid Until' : 'Due'}: ${Benchwork.escapeHtml(inv.due)}</div>
+          </div>
+        </div>
+
+        <div style="margin-top:18px;padding:12px;background:#F7F5F0;border-radius:8px;">
+          <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#6B7280;">Bill To</div>
+          <div style="font-weight:700;font-size:14.5px;">${Benchwork.escapeHtml(inv.toName)}</div>
+          <div style="font-size:12.5px;color:#4B5563;">${Benchwork.escapeHtml(inv.toEmail)}</div>
+          <div style="font-size:12.5px;color:#4B5563;">${Benchwork.escapeHtml(inv.toAddr)}</div>
+        </div>
+
+        <table class="inv-table">
+          <thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th></tr></thead>
+          <tbody>
+            ${inv.items.map((it) => `<tr><td>${Benchwork.escapeHtml(it.desc)}</td><td class="num">${it.qty}</td><td class="num">${fmt(it.rate)}</td><td class="num">${fmt((it.qty || 0) * (it.rate || 0))}</td></tr>`).join('')}
+          </tbody>
+        </table>
+
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            ${qrData ? `<img src="${qrData}" alt="Scan to Pay QR" style="width:82px;height:82px;border:1px solid #D1D5DB;border-radius:6px;" /><div style="font-size:11.5px;color:#4B5563;"><strong>Scan to Pay</strong><br/>Direct link — never expires</div>` : ''}
+          </div>
+          <div class="inv-totals">
+            <div><span>Subtotal</span><span>${fmt(t.sub)}</span></div>
+            ${t.disc > 0 ? `<div><span>Discount</span><span>-${fmt(t.disc)}</span></div>` : ''}
+            ${Number(inv.tax) > 0 ? `<div><span>Tax (${inv.tax}%)</span><span>${fmt(t.taxAmt)}</span></div>` : ''}
+            <div class="inv-grand"><span>${inv.docType === 'ESTIMATE' ? 'Estimate Total' : 'Total Due'}</span><span>${fmt(t.total)}</span></div>
+          </div>
+        </div>
+        ${inv.notes ? `<div style="margin-top:18px;font-size:12px;color:#4B5563;border-top:1px solid #E5E7EB;padding-top:10px;">${Benchwork.escapeHtml(inv.notes)}</div>` : ''}
+      `;
+    }
+
+    function dataUrlToBytes(dataUrl) {
+      const b64 = dataUrl.split(',')[1];
+      const bin = atob(b64);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return arr;
+    }
+
+    async function exportInvoicePdf() {
+      const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+      const pdfDoc = await PDFDocument.create();
+      const page = pdfDoc.addPage([612, 792]);
+      const fReg = await pdfDoc.embedFont(StandardFonts.Helvetica);
+      const fBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+      const ink = rgb(0.08, 0.09, 0.11);
+      const muted = rgb(0.35, 0.38, 0.42);
+      const rule = rgb(0.84, 0.84, 0.84);
+      const clean = (s) => String(s || '').replace(/[^\x20-\x7E\xA0-\xFF]/g, (c) => (c === '€' ? 'EUR ' : c === '£' ? 'GBP ' : '-'));
+      const fmtPdf = (n) => `${clean(inv.curr)}${Number(n || 0).toFixed(2)}`;
+
+      let y = 744;
+      const M = 46;
+
+      if (inv.logoDataUrl) {
+        try {
+          const bytes = dataUrlToBytes(inv.logoDataUrl);
+          const img = inv.logoDataUrl.startsWith('data:image/png') ? await pdfDoc.embedPng(bytes) : await pdfDoc.embedJpg(bytes);
+          const scale = Math.min(130 / img.width, 42 / img.height, 1);
+          page.drawImage(img, { x: M, y: y - img.height * scale + 10, width: img.width * scale, height: img.height * scale });
+          y -= img.height * scale + 6;
+        } catch (_) {}
+      }
+
+      page.drawText(clean(inv.fromName), { x: M, y, size: 16, font: fBold, color: ink });
+      const titleW = fBold.widthOfTextAtSize(inv.docType, 22);
+      page.drawText(inv.docType, { x: 612 - M - titleW, y: 740, size: 22, font: fBold, color: ink });
+
+      const numTxt = `#${clean(inv.num)}`;
+      page.drawText(numTxt, { x: 612 - M - fBold.widthOfTextAtSize(numTxt, 11), y: 720, size: 11, font: fBold, color: muted });
+      const d1 = `Issued: ${inv.date}`;
+      page.drawText(d1, { x: 612 - M - fReg.widthOfTextAtSize(d1, 10), y: 705, size: 10, font: fReg, color: muted });
+      const d2 = `${inv.docType === 'ESTIMATE' ? 'Valid Until' : 'Due'}: ${inv.due}`;
+      page.drawText(d2, { x: 612 - M - fReg.widthOfTextAtSize(d2, 10), y: 691, size: 10, font: fReg, color: muted });
+
+      y -= 16;
+      page.drawText(clean(inv.fromContact), { x: M, y, size: 9.5, font: fReg, color: muted });
+      y -= 13;
+      page.drawText(clean(inv.fromAddr), { x: M, y, size: 9.5, font: fReg, color: muted });
+
+      // Bill To box
+      y = Math.min(y - 28, 650);
+      page.drawRectangle({ x: M, y: y - 54, width: 520, height: 64, color: rgb(0.97, 0.96, 0.94) });
+      page.drawText('BILL TO', { x: M + 12, y: y - 6, size: 8.5, font: fBold, color: muted });
+      page.drawText(clean(inv.toName), { x: M + 12, y: y - 21, size: 12, font: fBold, color: ink });
+      page.drawText(clean([inv.toEmail, inv.toAddr].filter(Boolean).join('  |  ')), { x: M + 12, y: y - 37, size: 9.5, font: fReg, color: muted });
+
+      // Table Header
+      y -= 82;
+      page.drawText('DESCRIPTION', { x: M, y, size: 9, font: fBold, color: muted });
+      page.drawText('QTY', { x: 370, y, size: 9, font: fBold, color: muted });
+      page.drawText('RATE', { x: 428, y, size: 9, font: fBold, color: muted });
+      page.drawText('AMOUNT', { x: 510, y, size: 9, font: fBold, color: muted });
+      y -= 6;
+      page.drawLine({ start: { x: M, y }, end: { x: 566, y }, thickness: 1.5, color: ink });
+      y -= 16;
+
+      for (const it of inv.items) {
+        const desc = clean(it.desc).slice(0, 58);
+        page.drawText(desc, { x: M, y, size: 10, font: fReg, color: ink });
+        page.drawText(String(it.qty || 0), { x: 374, y, size: 10, font: fReg, color: ink });
+        page.drawText(fmtPdf(it.rate), { x: 428, y, size: 10, font: fReg, color: ink });
+        const amt = fmtPdf((Number(it.qty) || 0) * (Number(it.rate) || 0));
+        page.drawText(amt, { x: 566 - fReg.widthOfTextAtSize(amt, 10), y, size: 10, font: fReg, color: ink });
+        y -= 10;
+        page.drawLine({ start: { x: M, y }, end: { x: 566, y }, thickness: 0.6, color: rule });
+        y -= 14;
+      }
+
+      const t = calcTotals();
+      const qrY = y - 78;
+      if (inv.payUrl && inv.payUrl.trim()) {
+        const qrCanvas = buildQrCanvas(inv.payUrl.trim(), 240);
+        if (qrCanvas) {
+          const qrPng = await pdfDoc.embedPng(dataUrlToBytes(qrCanvas.toDataURL('image/png')));
+          page.drawImage(qrPng, { x: M, y: Math.max(84, qrY), width: 76, height: 76 });
+          page.drawText('Scan to Pay', { x: M + 86, y: Math.max(84, qrY) + 48, size: 10, font: fBold, color: ink });
+          page.drawText(clean(inv.payUrl).slice(0, 40), { x: M + 86, y: Math.max(84, qrY) + 33, size: 8.5, font: fReg, color: muted });
+        }
+      }
+
+      // Totals right column
+      let ty = y - 4;
+      const drawTot = (label, val, bold = false) => {
+        const f = bold ? fBold : fReg;
+        const sz = bold ? 13 : 10.5;
+        page.drawText(label, { x: 380, y: ty, size: sz, font: f, color: ink });
+        page.drawText(val, { x: 566 - f.widthOfTextAtSize(val, sz), y: ty, size: sz, font: f, color: ink });
+        ty -= bold ? 22 : 17;
+      };
+      drawTot('Subtotal', fmtPdf(t.sub));
+      if (t.disc > 0) drawTot('Discount', '-' + fmtPdf(t.disc));
+      if (Number(inv.tax) > 0) drawTot(`Tax (${inv.tax}%)`, fmtPdf(t.taxAmt));
+      page.drawLine({ start: { x: 380, y: ty + 11 }, end: { x: 566, y: ty + 11 }, thickness: 1.5, color: ink });
+      drawTot(inv.docType === 'ESTIMATE' ? 'Estimate Total' : 'Total Due', fmtPdf(t.total), true);
+
+      if (inv.notes) {
+        page.drawText(clean(inv.notes).slice(0, 105), { x: M, y: 54, size: 9, font: fReg, color: muted });
+      }
+
+      const bytes = await pdfDoc.save();
+      Benchwork.downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${inv.docType}_${inv.num.replace(/[^a-z0-9-]+/gi, '')}.pdf`);
+      Benchwork.showToast(`Clean zero-watermark ${inv.docType} PDF downloaded ($0, 0 bytes uploaded).`);
+    }
+
+    // Bind form
+    const map = [
+      ['i-from-name', 'fromName'], ['i-from-contact', 'fromContact'], ['i-from-addr', 'fromAddr'],
+      ['i-to-name', 'toName'], ['i-to-email', 'toEmail'], ['i-to-addr', 'toAddr'],
+      ['i-num', 'num'], ['i-date', 'date'], ['i-due', 'due'],
+      ['i-curr', 'curr'], ['i-tax', 'tax'], ['i-disc', 'disc'], ['i-payurl', 'payUrl'], ['i-notes', 'notes']
+    ];
+    function syncInputs() {
+      map.forEach(([id, k]) => {
+        const el = document.getElementById(id);
+        el.value = inv[k] ?? '';
+        el.oninput = () => { inv[k] = el.type === 'number' ? Number(el.value) : el.value; saveInv(); renderPreview(); };
+      });
+    }
+
+    document.getElementById('inv-logo-input').onchange = (ev) => {
+      const f = ev.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { inv.logoDataUrl = r.result; saveInv(); renderPreview(); };
+      r.readAsDataURL(f);
+    };
+    document.getElementById('btn-add-line').onclick = () => { inv.items.push({ desc: 'Additional Service', qty: 1, rate: 100 }); saveInv(); renderLines(); renderPreview(); };
+    document.getElementById('btn-flip-type').onclick = () => {
+      inv.docType = inv.docType === 'INVOICE' ? 'ESTIMATE' : 'INVOICE';
+      inv.num = inv.docType === 'ESTIMATE' ? inv.num.replace(/^INV/i, 'EST') : inv.num.replace(/^EST/i, 'INV');
+      saveInv(); syncInputs(); renderPreview();
+    };
+    document.getElementById('btn-next-num').onclick = () => {
+      const m = inv.num.match(/^(.*?)(\d+)$/);
+      if (m) inv.num = m[1] + String(Number(m[2]) + 1).padStart(m[2].length, '0');
+      saveInv(); syncInputs(); renderPreview();
+    };
+    document.getElementById('btn-save-client').onclick = () => {
+      if (!inv.toName.trim()) return;
+      const idx = clients.findIndex((c) => c.toName === inv.toName);
+      const rec = { toName: inv.toName, toEmail: inv.toEmail, toAddr: inv.toAddr };
+      if (idx >= 0) clients[idx] = rec; else clients.push(rec);
+      saveClients(); renderClientsDropdown();
+      Benchwork.showToast(`Saved "${inv.toName}" locally in your browser.`);
+    };
+    document.getElementById('saved-clients').onchange = (ev) => {
+      const idx = ev.target.value; if (idx === '') return;
+      Object.assign(inv, clients[Number(idx)]);
+      saveInv(); syncInputs(); renderPreview();
+    };
+    document.getElementById('btn-download-inv').onclick = exportInvoicePdf;
+
+    syncInputs();
+    renderClientsDropdown();
+    renderLines();
+    renderPreview();
+  </script>
+</body>
+</html>

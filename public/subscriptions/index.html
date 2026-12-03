@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Offline Bank-CSV Subscription &amp; Fee Hunter — Benchwork Tools ($0 Forever)</title>
+  <meta name="description" content="Spot forgotten subscriptions, sneaky price hikes, and bank fees from your own bank CSV export 100% offline. Zero bank logins, zero Plaid, zero server uploads." />
+  <link rel="stylesheet" href="/assets/workshop.css" />
+  <style>
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin: 18px 0; }
+    .kpi-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: 10px; padding: 16px; }
+    .kpi-label { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+    .kpi-val { font-family: var(--font-mono); font-size: 28px; font-weight: 900; margin-top: 4px; }
+    .sub-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    .sub-table th { text-align: left; padding: 10px 8px; border-bottom: 2px solid var(--ink); font-size: 11.5px; text-transform: uppercase; color: var(--muted); }
+    .sub-table td { padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .sub-table .num { text-align: right; font-family: var(--font-mono); font-weight: 700; }
+    .table-scroll { overflow-x: auto; }
+  </style>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+</head>
+<body>
+  <div id="bw-header-mount"></div>
+
+  <main class="bw-wrap">
+    <div class="bw-tool-head">
+      <div>
+        <div class="bw-eyebrow">TOOL 05 · ZERO BANK PASSWORDS · ZERO PLAID · 100% OFFLINE</div>
+        <h1>Offline Bank-CSV Subscription &amp; Fee Hunter</h1>
+        <p class="bw-sub">Drop 3–12 months of CSV exports from Chase, Amex, Capital One, BofA, Wells Fargo, or Apple Card. Spots recurring charges, sneaky price hikes, and bank fees completely offline.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="bw-btn bw-btn-dark bw-btn-sm" id="btn-sample-csv">Load 6-Month Sample CSV</button>
+        <label class="bw-btn bw-btn-primary bw-btn-sm" style="margin:0;">Upload Bank CSV(s)<input type="file" id="csv-input" accept=".csv,text/csv" multiple hidden /></label>
+      </div>
+    </div>
+
+    <div id="csv-drop" class="bw-dropzone" style="margin-bottom:18px;">
+      <div style="font-size:26px;margin-bottom:6px;">💳</div>
+      <strong>Drop one or more bank / credit-card CSV files here</strong>
+      <p style="color:var(--muted);font-size:13.5px;margin:6px 0 12px;">
+        Auto-detects Date, Merchant, and Debit/Credit columns (skips "Pending" lines and extra bank header rows). <strong>Turn on Airplane Mode before dropping</strong> to prove 0 bytes leave your machine.
+      </p>
+      <button type="button" class="bw-btn bw-btn-sm" id="btn-sample-inline">Try with Realistic Sample Bank Statement →</button>
+    </div>
+
+    <div id="results-area" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+        <span class="bw-badge bw-badge-green" id="parse-summary">Parsed 0 rows</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="bw-btn bw-btn-sm bw-btn-primary" id="btn-export-checklist">Export Cancel Checklist (.csv)</button>
+          <button type="button" class="bw-btn bw-btn-sm" id="btn-clear-csv">Clear All Data</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Detected Yearly Drain</div>
+          <div class="kpi-val" id="kpi-yearly" style="color:var(--danger);">$0/yr</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Monthly Recurring Total</div>
+          <div class="kpi-val" id="kpi-monthly">$0/mo</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Price Hikes Caught</div>
+          <div class="kpi-val" id="kpi-hikes" style="color:var(--warn);">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Bank / Overdraft / ATM Fees</div>
+          <div class="kpi-val" id="kpi-fees" style="color:var(--accent);">$0.00</div>
+        </div>
+      </div>
+
+      <section class="bw-card" style="margin-bottom:18px;">
+        <h2 style="margin:0 0 12px;font-size:19px;">Recurring Subscriptions &amp; Sneaky Price Creep</h2>
+        <div class="table-scroll">
+          <table class="sub-table">
+            <thead>
+              <tr>
+                <th>Cancel?</th>
+                <th>Merchant</th>
+                <th>Cadence</th>
+                <th class="num">Latest Charge</th>
+                <th class="num">Est. Yearly</th>
+                <th>Flags / Price Creep</th>
+              </tr>
+            </thead>
+            <tbody id="subs-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="bw-card" id="fees-section" style="display:none;margin-bottom:18px;">
+        <h2 style="margin:0 0 12px;font-size:19px;">Bank, ATM, Late &amp; Maintenance Fees Detected</h2>
+        <div class="table-scroll">
+          <table class="sub-table">
+            <thead><tr><th>Date</th><th>Description</th><th class="num">Fee Amount</th></tr></thead>
+            <tbody id="fees-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <p style="font-size:12px;color:var(--muted);">
+        <em>Offline budgeting utility only — not financial, tax, or legal advice. Always verify recurring charges directly with your card issuer or merchant before canceling.</em>
+      </p>
+    </div>
+  </main>
+
+  <div id="bw-footer-mount"></div>
+
+  <script src="/assets/workshop.js"></script>
+  <script>
+    Benchwork.init('subscriptions');
+
+    let latestSubs = [];
+    let latestFees = [];
+
+    // RFC-4180 compliant CSV parser (handles quoted commas & newlines)
+    function parseCsvText(text) {
+      const rows = [];
+      let row = [], cur = '', inQ = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (inQ) {
+          if (ch === '"' && text[i + 1] === '"') { cur += '"'; i++; }
+          else if (ch === '"') inQ = false;
+          else cur += ch;
+        } else {
+          if (ch === '"') inQ = true;
+          else if (ch === ',') { row.push(cur.trim()); cur = ''; }
+          else if (ch === '\n' || ch === '\r') {
+            if (ch === '\r' && text[i + 1] === '\n') i++;
+            row.push(cur.trim());
+            if (row.some((c) => c.length > 0)) rows.push(row);
+            row = []; cur = '';
+          } else cur += ch;
+        }
+      }
+      if (cur.length > 0 || row.length > 0) {
+        row.push(cur.trim());
+        if (row.some((c) => c.length > 0)) rows.push(row);
+      }
+      return rows;
+    }
+
+    function parseMoney(s) {
+      if (s === undefined || s === null) return NaN;
+      let str = String(s).trim();
+      if (!str) return NaN;
+      let neg = false;
+      if (str.startsWith('(') && str.endsWith(')')) { neg = true; str = str.slice(1, -1); }
+      str = str.replace(/[$,\s]/g, '');
+      const val = parseFloat(str);
+      if (isNaN(val)) return NaN;
+      return neg ? -Math.abs(val) : val;
+    }
+
+    function parseDateSafe(s) {
+      if (!s) return null;
+      const d = new Date(s);
+      if (!isNaN(d.getTime()) && d.getFullYear() >= 2000 && d.getFullYear() <= 2100) return d;
+      const m = String(s).match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+      if (m) {
+        const yr = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+        return new Date(yr, Number(m[1]) - 1, Number(m[2]));
+      }
+      return null;
+    }
+
+    function normalizeMerchant(raw) {
+      let s = String(raw || '').toUpperCase();
+      // Known noisy bank prefixes/suffixes
+      s = s.replace(/^(POS DEBIT|ACH DEBIT|RECURRING CARD PURCHASE|DEBIT CARD PURCHASE|PURCHASE AUTHORIZED ON \d+\/\d+|SQ \*|TST\*|PAYPAL \*|SP |PP\*|GOOGLE \*|APPLE\.COM\/BILL)/i, (m) => {
+        if (/APPLE\.COM\/BILL/i.test(m)) return 'APPLE.COM/BILL ';
+        return '';
+      });
+      s = s.replace(/#[A-Z0-9-]+/g, ' ')
+           .replace(/\b\d{3,}\b/g, ' ')
+           .replace(/\b(CA|NY|TX|FL|WA|NC|US|USA|HTTPS?|WWW|\.COM|\.NET|\.IO)\b/g, ' ')
+           .replace(/[^A-Z0-9&'. ]+/g, ' ')
+           .replace(/\s+/g, ' ')
+           .trim();
+      const aliases = [
+        [/NETFLIX/, 'Netflix'],
+        [/SPOTIFY/, 'Spotify'],
+        [/APPLE\.COM\/BILL/, 'Apple.com/Bill'],
+        [/AMAZON PRIME|AMZN PRIME|PRIME VIDEO/, 'Amazon Prime'],
+        [/HULU/, 'Hulu'],
+        [/DISNEY ?PLUS|DISNEY\+/, 'Disney+'],
+        [/MAX\.COM|HBO ?MAX/, 'Max (HBO)'],
+        [/YOUTUBE ?PREMIUM|YOUTUBE ?TV/, 'YouTube Subscription'],
+        [/OPENAI|CHATGPT/, 'OpenAI / ChatGPT'],
+        [/ADOBE/, 'Adobe Creative Cloud'],
+        [/NYT|NEW YORK TIMES/, 'New York Times'],
+        [/PLANET FITNESS/, 'Planet Fitness'],
+        [/DROPBOX/, 'Dropbox'],
+        [/ICLOUD/, 'Apple iCloud+'],
+        [/PARAMOUNT/, 'Paramount+'],
+        [/PEACOCK/, 'Peacock'],
+        [/AUDIBLE/, 'Audible'],
+        [/LINKEDIN/, 'LinkedIn Premium'],
+        [/CANVA/, 'Canva Pro'],
+        [/RESUME|ZETY/, 'Resume Builder Subscription'],
+      ];
+      for (const [re, name] of aliases) {
+        if (re.test(s) || re.test(String(raw || '').toUpperCase())) return name;
+      }
+      const words = s.split(' ').filter(Boolean).slice(0, 3);
+      return words.map((w) => w.charAt(0) + w.slice(1).toLowerCase()).join(' ') || 'Unknown Merchant';
+    }
+
+    function extractTransactions(csvText) {
+      const rows = parseCsvText(csvText);
+      if (rows.length < 2) return [];
+
+      // Find header row (banks like BofA put 5 summary lines before the real header!)
+      let hdrIdx = 0;
+      for (let i = 0; i < Math.min(rows.length, 15); i++) {
+        const joined = rows[i].join(' ').toLowerCase();
+        if (joined.includes('date') && (joined.includes('amount') || joined.includes('debit') || joined.includes('description') || joined.includes('merchant'))) {
+          hdrIdx = i;
+          break;
+        }
+      }
+      const hdr = rows[hdrIdx].map((h) => h.toLowerCase());
+      const dateCol = hdr.findIndex((h) => h.includes('date'));
+      const descCol = hdr.findIndex((h) => h.includes('description') || h.includes('merchant') || h.includes('name') || h.includes('payee'));
+      const amtCol = hdr.findIndex((h) => h === 'amount' || h.includes('amount'));
+      const debitCol = hdr.findIndex((h) => h.includes('debit') || h.includes('withdrawal'));
+      const statusCol = hdr.findIndex((h) => h.includes('status'));
+
+      if (dateCol < 0 || descCol < 0 || (amtCol < 0 && debitCol < 0)) return [];
+
+      const rawTx = [];
+      let posCount = 0, negCount = 0;
+      for (let i = hdrIdx + 1; i < rows.length; i++) {
+        const r = rows[i];
+        if (statusCol >= 0 && /pending/i.test(r[statusCol] || '')) continue;
+        const d = parseDateSafe(r[dateCol]);
+        const desc = (r[descCol] || '').trim();
+        if (!d || !desc) continue;
+
+        let amt = NaN;
+        if (debitCol >= 0 && r[debitCol]) {
+          amt = -Math.abs(parseMoney(r[debitCol]));
+        } else if (amtCol >= 0) {
+          amt = parseMoney(r[amtCol]);
+        }
+        if (isNaN(amt) || amt === 0) continue;
+        if (/payment thank you|autopay payment|online payment|transfer from/i.test(desc)) continue;
+        if (amt > 0) posCount++; else negCount++;
+        rawTx.push({ date: d, rawDesc: desc, amt });
+      }
+
+      // Auto-normalize Amex/Apple Card style (where expenses are positive numbers instead of negative!)
+      const expensesArePositive = posCount > negCount;
+      const expenses = [];
+      for (const tx of rawTx) {
+        const spend = expensesArePositive ? (tx.amt > 0 ? tx.amt : 0) : (tx.amt < 0 ? Math.abs(tx.amt) : 0);
+        if (spend > 0) {
+          expenses.push({ date: tx.date, rawDesc: tx.rawDesc, merchant: normalizeMerchant(tx.rawDesc), amount: spend });
+        }
+      }
+      return expenses;
+    }
+
+    function analyzeExpenses(expenses) {
+      const feeRegex = /\b(monthly maintenance fee|overdraft fee|nsf fee|atm fee|foreign transaction fee|late fee|service charge|interest charge|annual membership fee)\b/i;
+      const fees = expenses.filter((e) => feeRegex.test(e.rawDesc)).sort((a, b) => b.date - a.date);
+
+      const byMerchant = new Map();
+      for (const e of expenses) {
+        if (feeRegex.test(e.rawDesc)) continue;
+        if (!byMerchant.has(e.merchant)) byMerchant.set(e.merchant, []);
+        byMerchant.get(e.merchant).push(e);
+      }
+
+      const subs = [];
+      for (const [merchant, list] of byMerchant.entries()) {
+        if (list.length < 2) continue;
+        list.sort((a, b) => a.date - b.date);
+
+        // Compute day gaps between consecutive charges
+        const gaps = [];
+        for (let i = 1; i < list.length; i++) {
+          const days = Math.round((list[i].date - list[i - 1].date) / 86400000);
+          if (days >= 4) gaps.push(days);
+        }
+        if (!gaps.length) continue;
+        const avgGap = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+
+        // Check consistency of amounts (within 35% variance or classic price hike)
+        const amounts = list.map((x) => x.amount);
+        const minA = Math.min(...amounts), maxA = Math.max(...amounts);
+        const isMonthly = avgGap >= 24 && avgGap <= 36;
+        const isWeekly = list.length >= 3 && avgGap >= 5 && avgGap <= 9 && (maxA - minA) <= Math.max(1, minA * 0.08);
+        const isQuarterly = avgGap >= 80 && avgGap <= 105;
+        const isAnnual = avgGap >= 340 && avgGap <= 390;
+
+        if (!(isMonthly || isWeekly || isQuarterly || isAnnual)) continue;
+        if (maxA > minA * 1.6 && list.length < 4) continue; // skip irregular retail shopping
+
+        const firstAmt = amounts[0];
+        const latestAmt = amounts[amounts.length - 1];
+        const priceHike = latestAmt > firstAmt + 0.25 && (latestAmt - firstAmt) / firstAmt <= 0.6;
+        const cadence = isMonthly ? 'Monthly' : isWeekly ? 'Weekly' : isQuarterly ? 'Quarterly' : 'Annual';
+        const mult = isMonthly ? 12 : isWeekly ? 52 : isQuarterly ? 4 : 1;
+
+        subs.push({
+          merchant,
+          cadence,
+          count: list.length,
+          firstAmt,
+          latestAmt,
+          yearly: latestAmt * mult,
+          monthlyEq: (latestAmt * mult) / 12,
+          priceHike,
+          lastDate: list[list.length - 1].date.toISOString().slice(0, 10),
+          markedCancel: priceHike || latestAmt >= 15,
+        });
+      }
+
+      subs.sort((a, b) => b.yearly - a.yearly);
+      return { subs, fees };
+    }
+
+    function renderResults(totalTx, subs, fees) {
+      latestSubs = subs;
+      latestFees = fees;
+      document.getElementById('results-area').style.display = 'block';
+      document.getElementById('parse-summary').textContent = `✓ Parsed ${totalTx} expense transactions locally · ${subs.length} recurring charges found`;
+
+      const yearly = subs.reduce((a, s) => a + s.yearly, 0);
+      const monthly = yearly / 12;
+      const hikes = subs.filter((s) => s.priceHike).length;
+      const feeSum = fees.reduce((a, f) => a + f.amount, 0);
+
+      document.getElementById('kpi-yearly').textContent = `$${Math.round(yearly).toLocaleString()}/yr`;
+      document.getElementById('kpi-monthly').textContent = `$${monthly.toFixed(2)}/mo`;
+      document.getElementById('kpi-hikes').textContent = String(hikes);
+      document.getElementById('kpi-fees').textContent = `$${feeSum.toFixed(2)}`;
+
+      const tbody = document.getElementById('subs-tbody');
+      if (!subs.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);">No repeating subscriptions detected yet. Try uploading at least 3 months of CSV history.</td></tr>';
+      } else {
+        tbody.innerHTML = subs.map((s, idx) => `
+          <tr>
+            <td><input type="checkbox" data-sub-idx="${idx}" ${s.markedCancel ? 'checked' : ''} title="Check to include in Cancel Checklist" /></td>
+            <td><strong>${Benchwork.escapeHtml(s.merchant)}</strong><div style="font-size:11.5px;color:var(--muted);">${s.count} charges · last ${s.lastDate}</div></td>
+            <td><span class="bw-badge">${s.cadence}</span></td>
+            <td class="num">$${s.latestAmt.toFixed(2)}</td>
+            <td class="num">$${s.yearly.toFixed(2)}</td>
+            <td>
+              ${s.priceHike ? `<span class="bw-badge bw-badge-warn">▲ Price Hike: $${s.firstAmt.toFixed(2)} → $${s.latestAmt.toFixed(2)}</span>` : '<span class="bw-badge bw-badge-green">Steady</span>'}
+            </td>
+          </tr>
+        `).join('');
+        tbody.querySelectorAll('[data-sub-idx]').forEach((cb) => {
+          cb.onchange = () => { latestSubs[Number(cb.dataset.subIdx)].markedCancel = cb.checked; };
+        });
+      }
+
+      const feeSec = document.getElementById('fees-section');
+      const ftbody = document.getElementById('fees-tbody');
+      if (fees.length) {
+        feeSec.style.display = 'block';
+        ftbody.innerHTML = fees.map((f) => `
+          <tr>
+            <td style="font-family:var(--font-mono);font-size:12.5px;">${f.date.toISOString().slice(0, 10)}</td>
+            <td>${Benchwork.escapeHtml(f.rawDesc)}</td>
+            <td class="num" style="color:var(--danger);">$${f.amount.toFixed(2)}</td>
+          </tr>
+        `).join('');
+      } else {
+        feeSec.style.display = 'none';
+      }
+    }
+
+    async function handleFiles(fileList) {
+      let all = [];
+      for (const f of fileList) {
+        const txt = await f.text();
+        all = all.concat(extractTransactions(txt));
+      }
+      const { subs, fees } = analyzeExpenses(all);
+      renderResults(all.length, subs, fees);
+      if (all.length) Benchwork.showToast(`Audited ${all.length} transactions offline — 0 bank passwords used.`);
+    }
+
+    function loadSampleCsv() {
+      const sample = [
+        'Transaction Date,Description,Category,Type,Amount',
+        '2026-06-05,STREAMFLIX PLUS 866-555-0192 CA,Entertainment,Sale,-15.49',
+        '2026-07-05,STREAMFLIX PLUS 866-555-0192 CA,Entertainment,Sale,-15.49',
+        '2026-08-05,STREAMFLIX PLUS 866-555-0192 CA,Entertainment,Sale,-17.99',
+        '2026-09-05,STREAMFLIX PLUS 866-555-0192 CA,Entertainment,Sale,-17.99',
+        '2026-10-05,STREAMFLIX PLUS 866-555-0192 CA,Entertainment,Sale,-17.99',
+        '2026-11-05,STREAMFLIX PLUS 866-555-0192 CA,Entertainment,Sale,-17.99',
+        '2026-06-12,CLOUDPDF PRO SUITE SAN JOSE CA,Software,Sale,-22.99',
+        '2026-07-12,CLOUDPDF PRO SUITE SAN JOSE CA,Software,Sale,-22.99',
+        '2026-08-12,CLOUDPDF PRO SUITE SAN JOSE CA,Software,Sale,-22.99',
+        '2026-09-12,CLOUDPDF PRO SUITE SAN JOSE CA,Software,Sale,-22.99',
+        '2026-10-12,CLOUDPDF PRO SUITE SAN JOSE CA,Software,Sale,-22.99',
+        '2026-11-12,CLOUDPDF PRO SUITE SAN JOSE CA,Software,Sale,-22.99',
+        '2026-07-18,RESUMETRAP MONTHLY DOWNLOAD PASS,Services,Sale,-24.95',
+        '2026-08-18,RESUMETRAP MONTHLY DOWNLOAD PASS,Services,Sale,-24.95',
+        '2026-09-18,RESUMETRAP MONTHLY DOWNLOAD PASS,Services,Sale,-24.95',
+        '2026-10-18,RESUMETRAP MONTHLY DOWNLOAD PASS,Services,Sale,-24.95',
+        '2026-11-18,RESUMETRAP MONTHLY DOWNLOAD PASS,Services,Sale,-24.95',
+        '2026-06-20,TUNECAST MUSIC NEW YORK NY,Entertainment,Sale,-10.99',
+        '2026-07-20,TUNECAST MUSIC NEW YORK NY,Entertainment,Sale,-10.99',
+        '2026-08-20,TUNECAST MUSIC NEW YORK NY,Entertainment,Sale,-11.99',
+        '2026-09-20,TUNECAST MUSIC NEW YORK NY,Entertainment,Sale,-11.99',
+        '2026-10-20,TUNECAST MUSIC NEW YORK NY,Entertainment,Sale,-11.99',
+        '2026-11-20,TUNECAST MUSIC NEW YORK NY,Entertainment,Sale,-11.99',
+        '2026-06-25,IRONWORKS GYM #4421 CLUB FEES,Health,Sale,-24.99',
+        '2026-07-25,IRONWORKS GYM #4421 CLUB FEES,Health,Sale,-24.99',
+        '2026-08-25,IRONWORKS GYM #4421 CLUB FEES,Health,Sale,-24.99',
+        '2026-09-25,IRONWORKS GYM #4421 CLUB FEES,Health,Sale,-24.99',
+        '2026-10-25,IRONWORKS GYM #4421 CLUB FEES,Health,Sale,-24.99',
+        '2026-11-25,IRONWORKS GYM #4421 CLUB FEES,Health,Sale,-24.99',
+        '2026-08-14,CLOUDDRIVE STORAGE PLAN,Software,Sale,-9.99',
+        '2026-09-14,CLOUDDRIVE STORAGE PLAN,Software,Sale,-9.99',
+        '2026-10-14,CLOUDDRIVE STORAGE PLAN,Software,Sale,-9.99',
+        '2026-11-14,CLOUDDRIVE STORAGE PLAN,Software,Sale,-9.99',
+        '2026-08-30,MONTHLY MAINTENANCE FEE,Fees,Fee,-12.00',
+        '2026-09-19,OUT-OF-NETWORK ATM FEE,Fees,Fee,-3.50',
+        '2026-10-30,MONTHLY MAINTENANCE FEE,Fees,Fee,-12.00',
+        '2026-11-04,NEIGHBORHOOD MARKET #104 RALEIGH NC,Groceries,Sale,-86.42',
+        '2026-11-11,NEIGHBORHOOD MARKET #104 RALEIGH NC,Groceries,Sale,-72.18',
+      ].join('\n');
+      const expenses = extractTransactions(sample);
+      const { subs, fees } = analyzeExpenses(expenses);
+      renderResults(expenses.length, subs, fees);
+    }
+
+    document.getElementById('btn-sample-csv').onclick = loadSampleCsv;
+    document.getElementById('btn-sample-inline').onclick = loadSampleCsv;
+    document.getElementById('csv-input').onchange = (ev) => handleFiles(ev.target.files);
+    document.getElementById('btn-clear-csv').onclick = () => {
+      latestSubs = []; latestFees = [];
+      document.getElementById('results-area').style.display = 'none';
+      document.getElementById('csv-input').value = '';
+    };
+    document.getElementById('btn-export-checklist').onclick = () => {
+      const picked = latestSubs.filter((s) => s.markedCancel);
+      const list = picked.length ? picked : latestSubs;
+      const lines = ['Merchant,Cadence,Latest_Charge,Est_Yearly_Savings,Price_Hike,Last_Date'];
+      for (const s of list) {
+        const m = '"' + s.merchant.replace(/"/g, '""') + '"';
+        lines.push(`${m},${s.cadence},${s.latestAmt.toFixed(2)},${s.yearly.toFixed(2)},${s.priceHike ? 'YES' : 'NO'},${s.lastDate}`);
+      }
+      Benchwork.downloadBlob(new Blob([lines.join('\n')], { type: 'text/csv' }), 'Benchwork_Cancel_Checklist.csv');
+      Benchwork.showToast('Cancel checklist exported — go reclaim your monthly budget!');
+    };
+
+    const dz = document.getElementById('csv-drop');
+    dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+    dz.addEventListener('drop', (e) => {
+      e.preventDefault(); dz.classList.remove('dragover');
+      if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Never-Expiring Static QR &amp; Print Card Studio — Benchwork Tools ($0 Forever)</title>
+  <meta name="description" content="Generate permanent static vector SVG, PNG, and printable PDF QR cards with zero redirect middleman, live camera contrast grader, and raw payload inspector." />
+  <link rel="stylesheet" href="/assets/workshop.css" />
+  <style>
+    .qr-preview-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px;
+      border-radius: 10px;
+      border: 1.5px solid var(--ink);
+      background: #fff;
+      text-align: center;
+    }
+    .payload-box {
+      width: 100%;
+      margin-top: 14px;
+      text-align: left;
+      background: #16181A;
+      color: #A7F3D0;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 12px;
+      border-radius: 8px;
+      word-break: break-all;
+    }
+    .color-row { display: flex; gap: 12px; align-items: center; }
+    .color-row input[type="color"] { width: 44px; height: 36px; padding: 2px; border: 1.5px solid var(--border); border-radius: 6px; cursor: pointer; }
+  </style>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+</head>
+<body>
+  <div id="bw-header-mount"></div>
+
+  <main class="bw-wrap">
+    <div class="bw-tool-head">
+      <div>
+        <div class="bw-eyebrow">TOOL 04 · ZERO REDIRECT MIDDLEMAN · IMPOSSIBLE TO EXPIRE</div>
+        <h1>Never-Expiring Static QR &amp; Print Card Studio</h1>
+        <p class="bw-sub">Your URL or Wi-Fi password is encoded directly inside the squares — no tracking redirect that "expires" in 14 days to hold your printed flyers ransom.</p>
+      </div>
+    </div>
+
+    <div class="bw-grid-2">
+      <section class="bw-card">
+        <div class="bw-field">
+          <label for="qr-type">QR Content Type</label>
+          <select id="qr-type">
+            <option value="url">Website / Menu / Review URL</option>
+            <option value="wifi">Guest Wi-Fi Auto-Join Card</option>
+            <option value="email">Email Message</option>
+            <option value="phone">Phone Number</option>
+            <option value="text">Plain Text</option>
+          </select>
+        </div>
+
+        <div id="fields-url">
+          <div class="bw-field"><label for="q-url">Destination URL</label><input type="url" id="q-url" value="https://benchworktools.github.io/" /></div>
+        </div>
+        <div id="fields-wifi" style="display:none;">
+          <div class="bw-row">
+            <div class="bw-field"><label for="q-ssid">Wi-Fi Network Name (SSID)</label><input type="text" id="q-ssid" value="Guest_WiFi_5G" /></div>
+            <div class="bw-field"><label for="q-pass">Wi-Fi Password</label><input type="text" id="q-pass" value="WelcomeHome2026" /></div>
+          </div>
+          <div class="bw-field">
+            <label for="q-sec">Security Type</label>
+            <select id="q-sec"><option value="WPA">WPA / WPA2 / WPA3</option><option value="WEP">WEP</option><option value="nopass">Open (No Password)</option></select>
+          </div>
+        </div>
+        <div id="fields-email" style="display:none;">
+          <div class="bw-field"><label for="q-email">Email Address</label><input type="email" id="q-email" value="hello@example.com" /></div>
+          <div class="bw-field"><label for="q-subj">Subject (optional)</label><input type="text" id="q-subj" value="Quick question" /></div>
+        </div>
+        <div id="fields-phone" style="display:none;">
+          <div class="bw-field"><label for="q-phone">Phone Number</label><input type="text" id="q-phone" value="+1-555-234-5678" /></div>
+        </div>
+        <div id="fields-text" style="display:none;">
+          <div class="bw-field"><label for="q-text">Plain Text</label><textarea id="q-text" rows="3">Thanks for scanning!</textarea></div>
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
+
+        <div class="bw-row">
+          <div class="bw-field"><label for="q-headline">Print Card Headline</label><input type="text" id="q-headline" value="Scan to Visit" /></div>
+          <div class="bw-field"><label for="q-caption">Subtitle / Footer</label><input type="text" id="q-caption" value="Point your phone camera here" /></div>
+        </div>
+
+        <div class="bw-row-3">
+          <div class="bw-field">
+            <label>QR Color</label>
+            <div class="color-row"><input type="color" id="q-fg" value="#16181A" /><span id="q-fg-hex" style="font-family:var(--font-mono);font-size:12px;">#16181A</span></div>
+          </div>
+          <div class="bw-field">
+            <label>Background</label>
+            <div class="color-row"><input type="color" id="q-bg" value="#FFFFFF" /><span id="q-bg-hex" style="font-family:var(--font-mono);font-size:12px;">#FFFFFF</span></div>
+          </div>
+          <div class="bw-field">
+            <label for="q-ecl">Error Correction</label>
+            <select id="q-ecl">
+              <option value="M">Medium (15%)</option>
+              <option value="Q">Quartile (25%)</option>
+              <option value="H" selected>High (30% — Best for Print)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="bw-field" style="margin-bottom:0;">
+          <label for="q-layout">Printable PDF Sheet Layout (US Letter)</label>
+          <select id="q-layout">
+            <option value="single">1× Large Table Tent / Counter Sign</option>
+            <option value="four">4× Up 4×6" Postcard / Wi-Fi Cards</option>
+            <option value="ten">10× Up Business / Mini Sticker Cards</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="bw-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+          <span class="bw-badge bw-badge-green" id="contrast-badge">✓ Camera Contrast: 18.1:1 (Excellent)</span>
+          <span class="bw-badge">100% Static · Never Expires</span>
+        </div>
+
+        <div class="qr-preview-box" id="qr-card-preview">
+          <div style="font-weight:900;font-size:20px;margin-bottom:10px;" id="pv-headline">Scan to Visit</div>
+          <canvas id="qr-canvas" width="280" height="280" style="max-width:260px;height:auto;border-radius:6px;"></canvas>
+          <div style="font-size:13px;color:var(--muted);margin-top:10px;" id="pv-caption">Point your phone camera here</div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;">
+          <button type="button" class="bw-btn bw-btn-dark" id="btn-dl-svg">Download Vector SVG</button>
+          <button type="button" class="bw-btn" id="btn-dl-png">Download 1200px PNG</button>
+        </div>
+        <button type="button" class="bw-btn bw-btn-primary" id="btn-dl-pdf" style="width:100%;margin-top:8px;">Download Print-Ready PDF Sheet ($0)</button>
+
+        <div class="payload-box">
+          <div style="color:#94A3B8;font-size:10.5px;text-transform:uppercase;margin-bottom:4px;">Raw Encoded QR Payload (Proof of Zero Middleman)</div>
+          <div id="raw-payload"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="bw-footer-mount"></div>
+
+  <script src="/vendor/qrcode.js"></script>
+  <script src="/vendor/pdf-lib.min.js"></script>
+  <script src="/assets/workshop.js"></script>
+  <script>
+    Benchwork.init('qr');
+
+    function hexToRgb(hex) {
+      const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+      return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [0, 0, 0];
+    }
+    function relLum([r, g, b]) {
+      const s = [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+      return 0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2];
+    }
+    function contrastRatio(c1, c2) {
+      const l1 = relLum(hexToRgb(c1)), l2 = relLum(hexToRgb(c2));
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    }
+
+    function escapeWifi(s) { return String(s || '').replace(/([\\;,:"])/g, '\\$1'); }
+
+    function getPayload() {
+      const t = document.getElementById('qr-type').value;
+      if (t === 'url') return document.getElementById('q-url').value.trim() || 'https://benchworktools.github.io/';
+      if (t === 'wifi') {
+        const ssid = escapeWifi(document.getElementById('q-ssid').value);
+        const pass = escapeWifi(document.getElementById('q-pass').value);
+        const sec = document.getElementById('q-sec').value;
+        return `WIFI:T:${sec};S:${ssid};P:${sec === 'nopass' ? '' : pass};;`;
+      }
+      if (t === 'email') {
+        const e = document.getElementById('q-email').value.trim();
+        const s = document.getElementById('q-subj').value.trim();
+        return `mailto:${e}${s ? '?subject=' + encodeURIComponent(s) : ''}`;
+      }
+      if (t === 'phone') return `tel:${document.getElementById('q-phone').value.trim()}`;
+      return document.getElementById('q-text').value.trim() || 'Benchwork Tools';
+    }
+
+    function makeQrObj(payload) {
+      const ecl = document.getElementById('q-ecl').value || 'H';
+      const qr = window.qrcode(0, ecl);
+      qr.addData(payload);
+      qr.make();
+      return qr;
+    }
+
+    function drawQrToCanvas(canvas, payload, fg, bg) {
+      const qr = makeQrObj(payload);
+      const count = qr.getModuleCount();
+      const size = canvas.width;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, size, size);
+      const quiet = 3;
+      const cell = size / (count + quiet * 2);
+      ctx.fillStyle = fg;
+      for (let r = 0; r < count; r++) {
+        for (let c = 0; c < count; c++) {
+          if (qr.isDark(r, c)) {
+            ctx.fillRect(Math.floor((c + quiet) * cell), Math.floor((r + quiet) * cell), Math.ceil(cell), Math.ceil(cell));
+          }
+        }
+      }
+      return qr;
+    }
+
+    function buildVectorSvg(payload, fg, bg) {
+      const qr = makeQrObj(payload);
+      const count = qr.getModuleCount();
+      const quiet = 3;
+      const total = count + quiet * 2;
+      const rects = [];
+      for (let r = 0; r < count; r++) {
+        for (let c = 0; c < count; c++) {
+          if (qr.isDark(r, c)) rects.push(`<rect x="${c + quiet}" y="${r + quiet}" width="1" height="1" />`);
+        }
+      }
+      return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="1000" height="1000" shape-rendering="crispEdges"><rect width="${total}" height="${total}" fill="${bg}"/><g fill="${fg}">${rects.join('')}</g></svg>`;
+    }
+
+    function updateAll() {
+      const t = document.getElementById('qr-type').value;
+      ['url', 'wifi', 'email', 'phone', 'text'].forEach((k) => {
+        document.getElementById('fields-' + k).style.display = k === t ? 'block' : 'none';
+      });
+      const fg = document.getElementById('q-fg').value;
+      const bg = document.getElementById('q-bg').value;
+      document.getElementById('q-fg-hex').textContent = fg.toUpperCase();
+      document.getElementById('q-bg-hex').textContent = bg.toUpperCase();
+
+      const payload = getPayload();
+      const canvas = document.getElementById('qr-canvas');
+      drawQrToCanvas(canvas, payload, fg, bg);
+
+      document.getElementById('pv-headline').textContent = document.getElementById('q-headline').value || 'Scan Me';
+      document.getElementById('pv-caption').textContent = document.getElementById('q-caption').value || '';
+      document.getElementById('qr-card-preview').style.background = bg;
+      document.getElementById('pv-headline').style.color = fg;
+      document.getElementById('raw-payload').textContent = payload;
+
+      const cr = contrastRatio(fg, bg);
+      const badge = document.getElementById('contrast-badge');
+      if (cr >= 7) {
+        badge.className = 'bw-badge bw-badge-green';
+        badge.textContent = `✓ Camera Contrast: ${cr.toFixed(1)}:1 (Excellent for Print)`;
+      } else if (cr >= 4.5) {
+        badge.className = 'bw-badge bw-badge-warn';
+        badge.textContent = `⚠ Camera Contrast: ${cr.toFixed(1)}:1 (Usable — Darker FG Recommended)`;
+      } else {
+        badge.className = 'bw-badge bw-badge-danger';
+        badge.textContent = `✕ Low Contrast: ${cr.toFixed(1)}:1 — Phones May Fail to Scan!`;
+      }
+    }
+
+    document.getElementById('qr-type').addEventListener('change', () => {
+      const t = document.getElementById('qr-type').value;
+      if (t === 'wifi') {
+        document.getElementById('q-headline').value = 'Join Guest Wi-Fi';
+        document.getElementById('q-caption').value = 'Point your phone camera to connect automatically';
+      } else if (t === 'url') {
+        document.getElementById('q-headline').value = 'Scan to Visit';
+        document.getElementById('q-caption').value = 'Point your phone camera here';
+      }
+      updateAll();
+    });
+
+    ['q-url', 'q-ssid', 'q-pass', 'q-sec', 'q-email', 'q-subj', 'q-phone', 'q-text', 'q-headline', 'q-caption', 'q-fg', 'q-bg', 'q-ecl'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', updateAll);
+    });
+
+    document.getElementById('btn-dl-svg').onclick = () => {
+      const svg = buildVectorSvg(getPayload(), document.getElementById('q-fg').value, document.getElementById('q-bg').value);
+      Benchwork.downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), 'Benchwork_Static_QR.svg');
+      Benchwork.showToast('Permanent vector SVG QR downloaded — mathematically impossible to expire.');
+    };
+
+    document.getElementById('btn-dl-png').onclick = () => {
+      const big = document.createElement('canvas');
+      big.width = 1200; big.height = 1200;
+      drawQrToCanvas(big, getPayload(), document.getElementById('q-fg').value, document.getElementById('q-bg').value);
+      big.toBlob((blob) => {
+        Benchwork.downloadBlob(blob, 'Benchwork_Static_QR_1200px.png');
+        Benchwork.showToast('1200px high-res static PNG QR downloaded ($0, 0 bytes uploaded).');
+      }, 'image/png');
+    };
+
+    document.getElementById('btn-dl-pdf').onclick = async () => {
+      const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+      const pdfDoc = await PDFDocument.create();
+      const page = pdfDoc.addPage([612, 792]);
+      const fBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+      const fReg = await pdfDoc.embedFont(StandardFonts.Helvetica);
+      const payload = getPayload();
+      const fgHex = document.getElementById('q-fg').value;
+      const bgHex = document.getElementById('q-bg').value;
+      const [fr, fg, fb] = hexToRgb(fgHex).map((x) => x / 255);
+      const fgCol = rgb(fr, fg, fb);
+      const muted = rgb(0.35, 0.38, 0.42);
+      const clean = (s) => String(s || '').replace(/[^\x20-\x7E]/g, ' ');
+      const headline = clean(document.getElementById('q-headline').value || 'Scan Me');
+      const caption = clean(document.getElementById('q-caption').value || '');
+
+      const big = document.createElement('canvas');
+      big.width = 900; big.height = 900;
+      drawQrToCanvas(big, payload, fgHex, bgHex);
+      const b64 = big.toDataURL('image/png').split(',')[1];
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const pngImg = await pdfDoc.embedPng(bytes);
+
+      const layout = document.getElementById('q-layout').value;
+      const drawCard = (x, y, w, h, titleSz, capSz) => {
+        page.drawRectangle({ x, y, width: w, height: h, borderColor: rgb(0.75, 0.75, 0.75), borderWidth: 0.8 });
+        const tw = fBold.widthOfTextAtSize(headline, titleSz);
+        page.drawText(headline, { x: x + (w - tw) / 2, y: y + h - titleSz - 16, size: titleSz, font: fBold, color: fgCol });
+        const qrSz = Math.min(w * 0.62, h * 0.56);
+        page.drawImage(pngImg, { x: x + (w - qrSz) / 2, y: y + (h - qrSz) / 2 - 4, width: qrSz, height: qrSz });
+        if (caption) {
+          const cw = fReg.widthOfTextAtSize(caption.slice(0, 44), capSz);
+          page.drawText(caption.slice(0, 44), { x: x + (w - cw) / 2, y: y + 16, size: capSz, font: fReg, color: muted });
+        }
+      };
+
+      if (layout === 'single') {
+        drawCard(86, 156, 440, 480, 28, 13);
+      } else if (layout === 'four') {
+        const cw = 260, ch = 350;
+        for (let r = 0; r < 2; r++) for (let c = 0; c < 2; c++) drawCard(36 + c * (cw + 20), 40 + r * (ch + 20), cw, ch, 18, 10);
+      } else {
+        const cw = 252, ch = 136;
+        for (let r = 0; r < 5; r++) for (let c = 0; c < 2; c++) drawCard(44 + c * (cw + 20), 36 + r * (ch + 10), cw, ch, 12, 8);
+      }
+
+      const out = await pdfDoc.save();
+      Benchwork.downloadBlob(new Blob([out], { type: 'application/pdf' }), `Benchwork_QR_PrintSheet_${layout}.pdf`);
+      Benchwork.showToast('Print-ready Static QR PDF sheet downloaded ($0, never expires).');
+    };
+
+    updateAll();
+  </script>
+</body>
+</html>

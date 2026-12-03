@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Benchwork Tools — Free Your World from Monthly Traps (The Unsubscribe Kit)</title>
+  <meta name="description" content="5 everyday tools websites rent you for ~$100/mo — $0 forever, zero logins, zero uploads, works in Airplane Mode. ATS Resume, PDF Sign & Redact, Invoices, Static QR, and Offline Bank CSV Subscription Hunter." />
+  <link rel="stylesheet" href="/assets/workshop.css" />
+  <style>
+    .hero-box {
+      background: var(--surface);
+      border: 2px solid var(--ink);
+      border-radius: 14px;
+      padding: 32px 28px;
+      box-shadow: 6px 6px 0 var(--ink);
+      margin-bottom: 28px;
+    }
+    .hero-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+    .hero-title {
+      font-size: clamp(30px, 5vw, 52px);
+      line-height: 1.06;
+      letter-spacing: -0.035em;
+      margin: 0 0 12px;
+    }
+    .hero-lead {
+      font-size: clamp(16px, 2vw, 19px);
+      color: var(--muted);
+      max-width: 760px;
+      margin: 0 0 22px;
+    }
+    .rent-meter {
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .rent-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      flex: 1;
+    }
+    .rent-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--surface);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+    }
+    .rent-pill.off {
+      opacity: 0.45;
+      border-style: dashed;
+      text-decoration: line-through;
+    }
+    .rent-total {
+      text-align: right;
+      min-width: 195px;
+    }
+    .rent-num {
+      font-family: var(--font-mono);
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--green);
+      line-height: 1.1;
+    }
+    .tool-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 18px;
+      margin-bottom: 30px;
+    }
+    .tool-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: var(--shadow);
+      transition: transform 0.12s, border-color 0.12s;
+    }
+    .tool-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--ink);
+    }
+    .tool-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .tool-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+    .tool-card h2 {
+      margin: 6px 0 6px;
+      font-size: 21px;
+      letter-spacing: -0.02em;
+    }
+    .tool-card p {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--muted);
+    }
+    .tool-killer {
+      margin-top: 10px;
+      font-size: 13px;
+      background: var(--bg);
+      padding: 9px 11px;
+      border-radius: 8px;
+      border-left: 3px solid var(--green);
+    }
+    .next-box {
+      background: var(--ink);
+      color: #F7F5F0;
+      border-radius: 12px;
+      padding: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+  </style>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+</head>
+<body>
+  <div id="bw-header-mount"></div>
+
+  <main class="bw-wrap">
+    <section class="hero-box">
+      <div class="hero-kicker">THE UNSUBSCRIBE KIT · BY BENCHWORK TOOLS</div>
+      <h1 class="hero-title">Free Your World from Monthly Traps.</h1>
+      <p class="hero-lead">
+        Five everyday tools websites rent you for <strong>~$100/month</strong> — rebuilt to run <strong>100% offline in your browser</strong>. Zero logins. Zero watermarks. Zero paywall at the finish line. <strong>$0 forever.</strong>
+      </p>
+
+      <div class="rent-meter">
+        <div>
+          <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:8px;">
+            Tap the monthly traps you're ditching:
+          </div>
+          <div class="rent-pills" id="rent-pills">
+            <button type="button" class="rent-pill" data-val="25">✓ Resume Download Trap (~$25/mo)</button>
+            <button type="button" class="rent-pill" data-val="20">✓ PDF Sign &amp; Redact (~$20/mo)</button>
+            <button type="button" class="rent-pill" data-val="20">✓ Invoicing App (~$20/mo)</button>
+            <button type="button" class="rent-pill" data-val="20">✓ Expiring QR Ransom (~$20/mo)</button>
+            <button type="button" class="rent-pill" data-val="12">✓ Bank Sub Tracker (~$12/mo)</button>
+          </div>
+        </div>
+        <div class="rent-total">
+          <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;color:var(--muted);">Typical Rent Replaced</div>
+          <div class="rent-num" id="rent-mo">~$97/mo</div>
+          <div style="font-family:var(--font-mono);font-size:12px;color:var(--muted);" id="rent-yr">~$1,164/year kept</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tool-grid" aria-label="The 5 Free Tools">
+      <article class="tool-card">
+        <div>
+          <div class="tool-top">
+            <span class="tool-num">TOOL 01 · CAREER</span>
+            <span class="bw-badge bw-badge-green">Replaces ~$25/mo traps</span>
+          </div>
+          <h2>Zero-Trap ATS Resume Builder</h2>
+          <p>Stop spending 45 minutes typing your career only to hit a credit-card ambush at Download. Clean vector PDFs in one click.</p>
+          <div class="tool-killer"><strong>Built-in killer features:</strong> 1-Click "Fit to 1 Page" density slider + Live ATS Plain-Text X-Ray + local JSON backup.</div>
+        </div>
+        <a class="bw-btn bw-btn-primary" href="/resume/">Open Resume Builder →</a>
+      </article>
+
+      <article class="tool-card">
+        <div>
+          <div class="tool-top">
+            <span class="tool-num">TOOL 02 · DOCUMENTS</span>
+            <span class="bw-badge bw-badge-green">Replaces ~$20/mo traps</span>
+          </div>
+          <h2>Offline PDF Filler, Signer &amp; Redactor</h2>
+          <p>Fill forms, draw smooth signatures, and permanently burn sensitive SSNs/account numbers without uploading private files to any server.</p>
+          <div class="tool-killer"><strong>Built-in killer features:</strong> True pixel-burn rasterization + automated "0 characters recoverable" leak verification.</div>
+        </div>
+        <a class="bw-btn bw-btn-primary" href="/pdf/">Open PDF Studio →</a>
+      </article>
+
+      <article class="tool-card">
+        <div>
+          <div class="tool-top">
+            <span class="tool-num">TOOL 03 · SELF-EMPLOYED</span>
+            <span class="bw-badge bw-badge-green">Replaces ~$20/mo traps</span>
+          </div>
+          <h2>No-Watermark Invoice &amp; Estimate Studio</h2>
+          <p>Client-ready vector PDF invoices and estimates with your logo, tax/discount math, and zero monthly caps or forced branding.</p>
+          <div class="tool-killer"><strong>Built-in killer features:</strong> 1-Click Estimate → Invoice flip, embedded Scan-to-Pay QR, and local client/number auto-memory.</div>
+        </div>
+        <a class="bw-btn bw-btn-primary" href="/invoice/">Open Invoice Studio →</a>
+      </article>
+
+      <article class="tool-card">
+        <div>
+          <div class="tool-top">
+            <span class="tool-num">TOOL 04 · PRINT &amp; SMALL BIZ</span>
+            <span class="bw-badge bw-badge-green">Replaces ~$20/mo traps</span>
+          </div>
+          <h2>Never-Expiring Static QR &amp; Print Cards</h2>
+          <p>Generate true static SVG, PNG, and printable PDF cards for URLs, Wi-Fi, or contacts — mathematically impossible to expire or hold flyers ransom.</p>
+          <div class="tool-killer"><strong>Built-in killer features:</strong> Live camera contrast grader, Raw Payload Inspector, and 4-up / 10-up print-ready PDF sheets.</div>
+        </div>
+        <a class="bw-btn bw-btn-primary" href="/qr/">Open Static QR Studio →</a>
+      </article>
+
+      <article class="tool-card">
+        <div>
+          <div class="tool-top">
+            <span class="tool-num">TOOL 05 · PERSONAL FINANCE</span>
+            <span class="bw-badge bw-badge-green">Replaces ~$12/mo traps</span>
+          </div>
+          <h2>Offline Bank-CSV Subscription Hunter</h2>
+          <p>Audit forgotten subscriptions, sneaky price hikes, and bank fees from your own CSV export — without ever handing over your bank password.</p>
+          <div class="tool-killer"><strong>Built-in killer features:</strong> Auto-normalizes Chase, Amex, Capital One, BofA &amp; Wells Fargo CSVs + flags price creep + cancel checklist.</div>
+        </div>
+        <a class="bw-btn bw-btn-primary" href="/subscriptions/">Open CSV Sub Hunter →</a>
+      </article>
+
+      <article class="tool-card" style="background:var(--surface-alt);border-style:dashed;">
+        <div>
+          <div class="tool-top">
+            <span class="tool-num">PRIVACY GUARANTEE</span>
+            <span class="bw-badge">CSP: connect-src 'none'</span>
+          </div>
+          <h2>Verify It Yourself in 3 Seconds</h2>
+          <p>Don't take our word for "privacy-first." Every page here sets a strict browser Content Security Policy blocking all outbound network calls — plus zero cookies, zero tracking pixels, and zero external CDNs.</p>
+          <div class="tool-killer"><strong>Try it right now:</strong> Turn on <strong>Airplane Mode</strong> or disconnect Wi-Fi. Watch the green pill at the top flip live — every tool still works.</div>
+        </div>
+        <button type="button" class="bw-btn bw-btn-dark" id="share-hub-btn">Copy Link to Send a Friend</button>
+      </article>
+    </section>
+
+    <section class="next-box">
+      <div>
+        <div style="font-family:var(--font-mono);font-size:12px;color:#A7F3D0;font-weight:800;margin-bottom:4px;">WHAT SHOULD WE MAKE FREE NEXT?</div>
+        <h2 style="margin:0 0 6px;font-size:24px;">Vote on Tool #6 to Kill the Next Paywall</h2>
+        <p style="margin:0;color:#CBD5E1;font-size:14.5px;">Tell us the most annoying $15/mo everyday tool you wish ran free and offline in your browser.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="bw-btn bw-btn-primary" href="mailto:benchworktools@gmail.com?subject=Benchwork%20Tool%20%236%20Request&body=Annoying%20paid%20tool%20I%20want%20free%20offline%3A%20">Request Tool #6 →</a>
+        <a class="bw-btn" style="background:transparent;color:#fff;border-color:#94A3B8;" href="https://x.com/benchworktools" target="_blank" rel="noopener">Follow @benchworktools</a>
+      </div>
+    </section>
+  </main>
+
+  <div id="bw-footer-mount"></div>
+
+  <script src="/assets/workshop.js"></script>
+  <script>
+    Benchwork.init('hub');
+
+    const pills = Array.from(document.querySelectorAll('.rent-pill'));
+    const moEl = document.getElementById('rent-mo');
+    const yrEl = document.getElementById('rent-yr');
+
+    function recalc() {
+      const total = pills.reduce((acc, p) => acc + (p.classList.contains('off') ? 0 : Number(p.dataset.val)), 0);
+      moEl.textContent = `~$${total}/mo`;
+      yrEl.textContent = `~$${(total * 12).toLocaleString()}/year kept`;
+    }
+    pills.forEach((p) => {
+      p.addEventListener('click', () => {
+        p.classList.toggle('off');
+        p.textContent = (p.classList.contains('off') ? '○ ' : '✓ ') + p.textContent.slice(2);
+        recalc();
+      });
+    });
+
+    document.getElementById('share-hub-btn').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        Benchwork.showToast('Link copied! Share The Unsubscribe Kit with anyone sick of monthly traps.');
+      } catch (_) {
+        Benchwork.showToast('Share URL: ' + window.location.href);
+      }
+    });
+  </script>
+</body>
+</html>

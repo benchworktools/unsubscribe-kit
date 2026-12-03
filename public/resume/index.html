@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Zero-Trap ATS Resume Builder — Benchwork Tools ($0 Forever)</title>
+  <meta name="description" content="Build a clean, ATS-safe resume PDF 100% offline in your browser. Zero download paywalls, zero logins, 1-click Fit-to-1-Page, and live ATS plain-text X-Ray." />
+  <link rel="stylesheet" href="/assets/workshop.css" />
+  <style>
+    .res-layout { display: grid; grid-template-columns: minmax(340px, 1fr) minmax(360px, 1.05fr); gap: 20px; align-items: start; }
+    @media (max-width: 960px) { .res-layout { grid-template-columns: 1fr; } }
+    .res-section { border: 1.5px solid var(--border); border-radius: 9px; padding: 14px; margin-bottom: 14px; background: var(--bg); }
+    .res-section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .res-section-head h3 { margin: 0; font-size: 14px; text-transform: uppercase; letter-spacing: .04em; }
+    .item-block { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 10px; position: relative; }
+    .preview-shell { position: sticky; top: 76px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .paper-frame {
+      background: #fff;
+      border: 1.5px solid var(--ink);
+      border-radius: 6px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+      padding: 28px 32px;
+      min-height: 680px;
+      color: #111827;
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    }
+    .paper-frame.classic { font-family: Georgia, "Times New Roman", serif; }
+    .paper-frame.compact { padding: 18px 24px; }
+    .paper-frame h2 { margin: 0 0 2px; font-size: 24px; letter-spacing: -0.02em; }
+    .paper-frame.compact h2 { font-size: 21px; }
+    .pv-contact { font-size: 12px; color: #4B5563; margin-bottom: 12px; }
+    .pv-sec-title {
+      font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em;
+      border-bottom: 1.5px solid #16181A; padding-bottom: 2px; margin: 12px 0 6px; color: #16181A;
+    }
+    .paper-frame.modern .pv-sec-title { border-bottom-color: #E84A27; color: #16181A; }
+    .pv-role-row { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 700; margin-top: 6px; }
+    .pv-sub-row { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #4B5563; font-style: italic; margin-bottom: 3px; }
+    .pv-bullets { margin: 2px 0 6px 18px; padding: 0; font-size: 12.2px; line-height: 1.38; }
+    .paper-frame.compact .pv-bullets { font-size: 11.2px; line-height: 1.28; }
+    .pv-body { font-size: 12.2px; line-height: 1.4; margin: 0; }
+    .paper-frame.compact .pv-body { font-size: 11.2px; line-height: 1.3; }
+    .xray-box {
+      display: none;
+      background: #111827;
+      color: #D1FAE5;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.5;
+      padding: 18px;
+      border-radius: 8px;
+      white-space: pre-wrap;
+      max-height: 680px;
+      overflow: auto;
+      border: 1.5px solid var(--green);
+    }
+    .fit-meter { font-family: var(--font-mono); font-size: 12px; font-weight: 700; }
+  </style>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+</head>
+<body>
+  <div id="bw-header-mount"></div>
+
+  <main class="bw-wrap">
+    <div class="bw-tool-head">
+      <div>
+        <div class="bw-eyebrow">TOOL 01 · ZERO DOWNLOAD AMBUSH</div>
+        <h1>Zero-Trap ATS Resume Builder</h1>
+        <p class="bw-sub">Real selectable vector PDFs built 100% in your browser. Zero paywall after you finish typing, live ATS Plain-Text X-Ray, and 1-click Fit-to-1-Page.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="bw-btn bw-btn-sm" id="btn-export-json">Save JSON Backup</button>
+        <label class="bw-btn bw-btn-sm" style="margin:0;">Load JSON<input type="file" id="input-import-json" accept="application/json" hidden /></label>
+        <button type="button" class="bw-btn bw-btn-sm" id="btn-reset-sample">Reset Sample</button>
+      </div>
+    </div>
+
+    <div class="res-layout">
+      <!-- Editor Column -->
+      <section class="bw-card" aria-label="Resume Editor">
+        <div class="res-section">
+          <div class="res-section-head"><h3>1. Contact Header</h3></div>
+          <div class="bw-row">
+            <div class="bw-field"><label for="r-name">Full Name</label><input type="text" id="r-name" /></div>
+            <div class="bw-field"><label for="r-title">Target Role / Headline</label><input type="text" id="r-title" /></div>
+          </div>
+          <div class="bw-row-3">
+            <div class="bw-field"><label for="r-email">Email</label><input type="email" id="r-email" /></div>
+            <div class="bw-field"><label for="r-phone">Phone</label><input type="text" id="r-phone" /></div>
+            <div class="bw-field"><label for="r-loc">City, State</label><input type="text" id="r-loc" /></div>
+          </div>
+          <div class="bw-field"><label for="r-links">Website / LinkedIn / GitHub (optional)</label><input type="text" id="r-links" /></div>
+        </div>
+
+        <div class="res-section">
+          <div class="res-section-head"><h3>2. Professional Summary</h3></div>
+          <div class="bw-field" style="margin-bottom:0;"><textarea id="r-summary" rows="3"></textarea></div>
+        </div>
+
+        <div class="res-section">
+          <div class="res-section-head">
+            <h3>3. Experience</h3>
+            <button type="button" class="bw-btn bw-btn-sm" id="btn-add-exp">+ Add Role</button>
+          </div>
+          <div id="exp-list"></div>
+        </div>
+
+        <div class="res-section">
+          <div class="res-section-head">
+            <h3>4. Education</h3>
+            <button type="button" class="bw-btn bw-btn-sm" id="btn-add-edu">+ Add School</button>
+          </div>
+          <div id="edu-list"></div>
+        </div>
+
+        <div class="res-section" style="margin-bottom:0;">
+          <div class="res-section-head"><h3>5. Skills &amp; Certifications</h3></div>
+          <div class="bw-field" style="margin-bottom:0;">
+            <label for="r-skills">Comma-separated or grouped lines</label>
+            <textarea id="r-skills" rows="3"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- Live Preview + Export Column -->
+      <section class="preview-shell">
+        <div class="bw-card">
+          <div class="toolbar">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <select id="r-template" style="width:auto;padding:7px 10px;font-weight:700;">
+                <option value="modern">Modern ATS (Helvetica)</option>
+                <option value="classic">Classic Executive (Times)</option>
+              </select>
+              <button type="button" class="bw-btn bw-btn-sm" id="btn-fit-page">1-Click Fit to 1 Page</button>
+              <button type="button" class="bw-btn bw-btn-sm" id="btn-xray">ATS X-Ray</button>
+            </div>
+            <button type="button" class="bw-btn bw-btn-primary" id="btn-download-pdf">Download Clean PDF ($0)</button>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+            <span class="fit-meter bw-badge bw-badge-green" id="fit-status">✓ Fits cleanly on 1 US Letter page</span>
+            <label style="font-size:12px;font-weight:700;color:var(--muted);display:inline-flex;align-items:center;gap:6px;">
+              Density:
+              <input type="range" id="r-scale" min="82" max="108" value="100" style="width:110px;" />
+              <span id="r-scale-lbl">100%</span>
+            </label>
+          </div>
+
+          <div id="resume-preview" class="paper-frame modern"></div>
+          <div id="resume-xray" class="xray-box"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="bw-footer-mount"></div>
+
+  <script src="/vendor/pdf-lib.min.js"></script>
+  <script src="/assets/workshop.js"></script>
+  <script>
+    Benchwork.init('resume');
+
+    const STORAGE_KEY = 'bw_unsubscribe_resume_v1';
+    const SAMPLE = {
+      name: 'Jordan Rivera',
+      title: 'Operations & Customer Success Manager',
+      email: 'jordan.rivera@example.com',
+      phone: '(555) 234-8910',
+      loc: 'Raleigh, NC',
+      links: 'linkedin.com/in/jordanrivera',
+      summary: 'Operations leader with 7+ years streamlining fulfillment workflows, reducing churn, and training cross-functional teams. Proven track record turning messy manual processes into measurable on-time delivery and 96%+ customer retention.',
+      template: 'modern',
+      scale: 100,
+      experience: [
+        {
+          role: 'Senior Operations Manager',
+          company: 'Northstar Home Goods',
+          dates: '2023 – Present',
+          loc: 'Raleigh, NC',
+          bullets: 'Cut average order-to-ship turnaround from 48 hours to 14 hours across 3 regional warehouses.\nBuilt weekly supplier scorecard that reduced stockouts by 31% and saved $84,000/yr in expedited freight.\nLed a team of 12 fulfillment coordinators with 94% annual retention.'
+        },
+        {
+          role: 'Customer Operations Lead',
+          company: 'BlueRidge Logistics Co.',
+          dates: '2020 – 2023',
+          loc: 'Charlotte, NC',
+          bullets: 'Redesigned onboarding checklist for 180+ SMB accounts, lifting 90-day retention from 82% to 95%.\nAutomated recurring billing reconciliation in Excel/SQL, eliminating 9 hours/week of manual entry.\nResolved escalated carrier claims with a 98.4% customer satisfaction rating.'
+        }
+      ],
+      education: [
+        { degree: 'B.S. in Business Administration', school: 'North Carolina State University', dates: '2019', note: 'Concentration in Supply Chain Operations' }
+      ],
+      skills: 'Operations & Process: Lean Workflows, Inventory Forecasting, Vendor Negotiation, SOP Documentation\nTools: Excel (Pivot Tables, XLOOKUP), SQL, Salesforce, Jira, QuickBooks, Shopify Admin'
+    };
+
+    let state = loadState();
+    let xrayMode = false;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return JSON.parse(JSON.stringify(SAMPLE));
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+    }
+
+    function bindInputs() {
+      ['name', 'title', 'email', 'phone', 'loc', 'links', 'summary', 'skills'].forEach((k) => {
+        const el = document.getElementById('r-' + k);
+        el.value = state[k] || '';
+        el.oninput = () => { state[k] = el.value; saveState(); renderPreview(); };
+      });
+      const tpl = document.getElementById('r-template');
+      tpl.value = state.template || 'modern';
+      tpl.onchange = () => { state.template = tpl.value; saveState(); renderPreview(); };
+
+      const sc = document.getElementById('r-scale');
+      sc.value = state.scale || 100;
+      document.getElementById('r-scale-lbl').textContent = sc.value + '%';
+      sc.oninput = () => {
+        state.scale = Number(sc.value);
+        document.getElementById('r-scale-lbl').textContent = sc.value + '%';
+        saveState();
+        renderPreview();
+      };
+    }
+
+    function renderEditors() {
+      const expEl = document.getElementById('exp-list');
+      expEl.innerHTML = '';
+      state.experience.forEach((item, idx) => {
+        const div = document.createElement('div');
+        div.className = 'item-block';
+        div.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong style="font-size:12.5px;color:var(--muted);">ROLE #${idx + 1}</strong>
+            <button type="button" class="bw-btn bw-btn-sm" data-rm-exp="${idx}">Remove</button>
+          </div>
+          <div class="bw-row">
+            <div class="bw-field"><label>Job Title</label><input type="text" data-exp="${idx}" data-k="role" value="${Benchwork.escapeHtml(item.role)}" /></div>
+            <div class="bw-field"><label>Company</label><input type="text" data-exp="${idx}" data-k="company" value="${Benchwork.escapeHtml(item.company)}" /></div>
+          </div>
+          <div class="bw-row">
+            <div class="bw-field"><label>Dates</label><input type="text" data-exp="${idx}" data-k="dates" value="${Benchwork.escapeHtml(item.dates)}" /></div>
+            <div class="bw-field"><label>Location</label><input type="text" data-exp="${idx}" data-k="loc" value="${Benchwork.escapeHtml(item.loc)}" /></div>
+          </div>
+          <div class="bw-field" style="margin-bottom:0;"><label>Impact Bullets (one per line)</label><textarea rows="3" data-exp="${idx}" data-k="bullets">${Benchwork.escapeHtml(item.bullets)}</textarea></div>
+        `;
+        expEl.appendChild(div);
+      });
+
+      expEl.querySelectorAll('[data-exp]').forEach((inp) => {
+        inp.oninput = () => {
+          state.experience[Number(inp.dataset.exp)][inp.dataset.k] = inp.value;
+          saveState();
+          renderPreview();
+        };
+      });
+      expEl.querySelectorAll('[data-rm-exp]').forEach((btn) => {
+        btn.onclick = () => {
+          state.experience.splice(Number(btn.dataset.rmExp), 1);
+          saveState();
+          renderEditors();
+          renderPreview();
+        };
+      });
+
+      const eduEl = document.getElementById('edu-list');
+      eduEl.innerHTML = '';
+      state.education.forEach((item, idx) => {
+        const div = document.createElement('div');
+        div.className = 'item-block';
+        div.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong style="font-size:12.5px;color:var(--muted);">EDUCATION #${idx + 1}</strong>
+            <button type="button" class="bw-btn bw-btn-sm" data-rm-edu="${idx}">Remove</button>
+          </div>
+          <div class="bw-row">
+            <div class="bw-field"><label>Degree / Program</label><input type="text" data-edu="${idx}" data-k="degree" value="${Benchwork.escapeHtml(item.degree)}" /></div>
+            <div class="bw-field"><label>School</label><input type="text" data-edu="${idx}" data-k="school" value="${Benchwork.escapeHtml(item.school)}" /></div>
+          </div>
+          <div class="bw-row">
+            <div class="bw-field"><label>Year</label><input type="text" data-edu="${idx}" data-k="dates" value="${Benchwork.escapeHtml(item.dates)}" /></div>
+            <div class="bw-field"><label>Notes / Honors (optional)</label><input type="text" data-edu="${idx}" data-k="note" value="${Benchwork.escapeHtml(item.note)}" /></div>
+          </div>
+        `;
+        eduEl.appendChild(div);
+      });
+      eduEl.querySelectorAll('[data-edu]').forEach((inp) => {
+        inp.oninput = () => {
+          state.education[Number(inp.dataset.edu)][inp.dataset.k] = inp.value;
+          saveState();
+          renderPreview();
+        };
+      });
+      eduEl.querySelectorAll('[data-rm-edu]').forEach((btn) => {
+        btn.onclick = () => {
+          state.education.splice(Number(btn.dataset.rmEdu), 1);
+          saveState();
+          renderEditors();
+          renderPreview();
+        };
+      });
+    }
+
+    function buildPlainTextATS() {
+      const lines = [];
+      lines.push((state.name || '').toUpperCase());
+      if (state.title) lines.push(state.title);
+      const contact = [state.email, state.phone, state.loc, state.links].filter(Boolean).join(' | ');
+      if (contact) lines.push(contact);
+      if (state.summary) lines.push('', 'SUMMARY', state.summary.trim());
+      if (state.experience.length) {
+        lines.push('', 'EXPERIENCE');
+        state.experience.forEach((e) => {
+          lines.push(`${e.role || ''} — ${e.company || ''} (${e.dates || ''}) ${e.loc ? '| ' + e.loc : ''}`.trim());
+          (e.bullets || '').split('\n').map((b) => b.trim()).filter(Boolean).forEach((b) => lines.push(`- ${b.replace(/^[-•*]\s*/, '')}`));
+        });
+      }
+      if (state.education.length) {
+        lines.push('', 'EDUCATION');
+        state.education.forEach((ed) => {
+          lines.push(`${ed.degree || ''} — ${ed.school || ''} (${ed.dates || ''})${ed.note ? ' | ' + ed.note : ''}`.trim());
+        });
+      }
+      if (state.skills) lines.push('', 'SKILLS & CERTIFICATIONS', state.skills.trim());
+      return lines.join('\n');
+    }
+
+    function estimatePdfLines() {
+      // Approximate total vertical points used at current scale on 792pt US Letter (usable ~704pt)
+      const factor = (state.scale || 100) / 100;
+      let pts = 72; // header
+      if (state.summary) pts += 28 + Math.ceil(state.summary.length / 88) * 14 * factor;
+      if (state.experience.length) {
+        pts += 24;
+        state.experience.forEach((e) => {
+          pts += 32 * factor;
+          (e.bullets || '').split('\n').filter((x) => x.trim()).forEach((b) => {
+            pts += Math.max(1, Math.ceil(b.length / 82)) * 13.5 * factor + 2;
+          });
+        });
+      }
+      if (state.education.length) pts += 24 + state.education.length * 30 * factor;
+      if (state.skills) pts += 24 + state.skills.split('\n').reduce((a, l) => a + Math.max(1, Math.ceil(l.length / 88)) * 13.5 * factor, 0);
+      return pts;
+    }
+
+    function renderPreview() {
+      const pv = document.getElementById('resume-preview');
+      const xr = document.getElementById('resume-xray');
+      const compact = (state.scale || 100) < 94;
+      pv.className = `paper-frame ${state.template === 'classic' ? 'classic' : 'modern'} ${compact ? 'compact' : ''}`;
+
+      const contact = [state.email, state.phone, state.loc, state.links].filter(Boolean).map(Benchwork.escapeHtml).join('  •  ');
+      const expHtml = state.experience.map((e) => {
+        const bs = (e.bullets || '').split('\n').map((b) => b.trim()).filter(Boolean)
+          .map((b) => `<li>${Benchwork.escapeHtml(b.replace(/^[-•*]\s*/, ''))}</li>`).join('');
+        return `
+          <div class="pv-role-row"><span>${Benchwork.escapeHtml(e.role)}</span><span>${Benchwork.escapeHtml(e.dates)}</span></div>
+          <div class="pv-sub-row"><span>${Benchwork.escapeHtml(e.company)}</span><span>${Benchwork.escapeHtml(e.loc)}</span></div>
+          ${bs ? `<ul class="pv-bullets">${bs}</ul>` : ''}
+        `;
+      }).join('');
+
+      const eduHtml = state.education.map((ed) => `
+        <div class="pv-role-row"><span>${Benchwork.escapeHtml(ed.degree)}</span><span>${Benchwork.escapeHtml(ed.dates)}</span></div>
+        <div class="pv-sub-row"><span>${Benchwork.escapeHtml(ed.school)}</span><span>${Benchwork.escapeHtml(ed.note)}</span></div>
+      `).join('');
+
+      pv.innerHTML = `
+        <h2>${Benchwork.escapeHtml(state.name || 'Your Name')}</h2>
+        ${state.title ? `<div style="font-size:13.5px;font-weight:700;color:#374151;margin-bottom:3px;">${Benchwork.escapeHtml(state.title)}</div>` : ''}
+        <div class="pv-contact">${contact}</div>
+        ${state.summary ? `<div class="pv-sec-title">Summary</div><p class="pv-body">${Benchwork.escapeHtml(state.summary)}</p>` : ''}
+        ${state.experience.length ? `<div class="pv-sec-title">Experience</div>${expHtml}` : ''}
+        ${state.education.length ? `<div class="pv-sec-title">Education</div>${eduHtml}` : ''}
+        ${state.skills ? `<div class="pv-sec-title">Skills &amp; Certifications</div><p class="pv-body" style="white-space:pre-line;">${Benchwork.escapeHtml(state.skills)}</p>` : ''}
+      `;
+
+      xr.textContent = `=== LIVE ATS PLAIN-TEXT X-RAY ===\n(Exact text order parsed by Greenhouse / Workday / Lever)\n\n` + buildPlainTextATS();
+      pv.style.display = xrayMode ? 'none' : 'block';
+      xr.style.display = xrayMode ? 'block' : 'none';
+
+      const est = estimatePdfLines();
+      const badge = document.getElementById('fit-status');
+      if (est <= 700) {
+        badge.className = 'fit-meter bw-badge bw-badge-green';
+        badge.textContent = `✓ Fits cleanly on 1 US Letter page (${Math.round((est / 700) * 100)}% full)`;
+      } else {
+        badge.className = 'fit-meter bw-badge bw-badge-warn';
+        badge.textContent = `⚠ Spills onto Page 2 — click "1-Click Fit to 1 Page"`;
+      }
+    }
+
+    // Pure vector ATS-selectable PDF export via self-hosted pdf-lib (0 network calls!)
+    async function exportVectorPdf() {
+      const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+      const pdfDoc = await PDFDocument.create();
+      pdfDoc.setTitle(`${state.name || 'Resume'} — Resume`);
+      pdfDoc.setProducer('Benchwork Tools (Offline Browser PDF)');
+      const isClassic = state.template === 'classic';
+      const fontReg = await pdfDoc.embedFont(isClassic ? StandardFonts.TimesRoman : StandardFonts.Helvetica);
+      const fontBold = await pdfDoc.embedFont(isClassic ? StandardFonts.TimesRomanBold : StandardFonts.HelveticaBold);
+      const fontItal = await pdfDoc.embedFont(isClassic ? StandardFonts.TimesRomanItalic : StandardFonts.HelveticaOblique);
+
+      const factor = (state.scale || 100) / 100;
+      const PAGE_W = 612, PAGE_H = 792;
+      const M = Math.round(42 * Math.max(0.76, Math.min(1, factor)));
+      const maxW = PAGE_W - M * 2;
+      const ink = rgb(0.08, 0.09, 0.11);
+      const muted = rgb(0.32, 0.35, 0.40);
+      const accent = isClassic ? ink : rgb(0.91, 0.29, 0.15);
+
+      // Strip unsupported WinAnsi glyphs cleanly
+      const clean = (s) => String(s || '').replace(/[^\x20-\x7E\xA0-\xFF]/g, (ch) => {
+        if (ch === '–' || ch === '—') return '-';
+        if (ch === '•') return '-';
+        if (ch === '’' || ch === '‘') return "'";
+        if (ch === '“' || ch === '”') return '"';
+        return ' ';
+      });
+
+      let page = pdfDoc.addPage([PAGE_W, PAGE_H]);
+      let y = PAGE_H - M;
+
+      function ensureSpace(need) {
+        if (y - need < M) {
+          page = pdfDoc.addPage([PAGE_W, PAGE_H]);
+          y = PAGE_H - M;
+        }
+      }
+
+      function wrapLines(text, font, size, width) {
+        const words = clean(text).split(/\s+/).filter(Boolean);
+        const lines = [];
+        let cur = '';
+        for (const w of words) {
+          const test = cur ? cur + ' ' + w : w;
+          if (font.widthOfTextAtSize(test, size) <= width || !cur) {
+            cur = test;
+          } else {
+            lines.push(cur);
+            cur = w;
+          }
+        }
+        if (cur) lines.push(cur);
+        return lines;
+      }
+
+      function drawHeading(title) {
+        const sz = 10 * factor;
+        ensureSpace(26 * factor);
+        y -= 10 * factor;
+        page.drawText(clean(title).toUpperCase(), { x: M, y, size: sz, font: fontBold, color: ink });
+        y -= 4 * factor;
+        page.drawLine({ start: { x: M, y }, end: { x: PAGE_W - M, y }, thickness: 1.1, color: accent });
+        y -= 12 * factor;
+      }
+
+      // Header
+      const nameSz = 21 * factor;
+      page.drawText(clean(state.name || 'Your Name'), { x: M, y: y - nameSz + 4, size: nameSz, font: fontBold, color: ink });
+      y -= nameSz + 4;
+
+      if (state.title) {
+        const tSz = 11 * factor;
+        page.drawText(clean(state.title), { x: M, y, size: tSz, font: fontBold, color: muted });
+        y -= tSz + 4;
+      }
+
+      const contact = [state.email, state.phone, state.loc, state.links].filter(Boolean).join('  |  ');
+      if (contact) {
+        const cSz = 9.5 * factor;
+        page.drawText(clean(contact), { x: M, y, size: cSz, font: fontReg, color: muted });
+        y -= cSz + 6;
+      }
+
+      const bodySz = 10 * factor;
+      const lineH = 13.5 * factor;
+
+      if (state.summary && state.summary.trim()) {
+        drawHeading('Summary');
+        for (const line of wrapLines(state.summary, fontReg, bodySz, maxW)) {
+          ensureSpace(lineH);
+          page.drawText(line, { x: M, y, size: bodySz, font: fontReg, color: ink });
+          y -= lineH;
+        }
+      }
+
+      if (state.experience.length) {
+        drawHeading('Experience');
+        for (const e of state.experience) {
+          ensureSpace(34 * factor);
+          const rSz = 10.5 * factor;
+          page.drawText(clean(e.role || ''), { x: M, y, size: rSz, font: fontBold, color: ink });
+          const dt = clean(e.dates || '');
+          const dw = fontBold.widthOfTextAtSize(dt, 9.5 * factor);
+          page.drawText(dt, { x: PAGE_W - M - dw, y, size: 9.5 * factor, font: fontBold, color: muted });
+          y -= 13 * factor;
+
+          page.drawText(clean(e.company || ''), { x: M, y, size: 9.5 * factor, font: fontItal, color: muted });
+          const lc = clean(e.loc || '');
+          const lw = fontItal.widthOfTextAtSize(lc, 9.5 * factor);
+          page.drawText(lc, { x: PAGE_W - M - lw, y, size: 9.5 * factor, font: fontItal, color: muted });
+          y -= 13.5 * factor;
+
+          const bullets = (e.bullets || '').split('\n').map((b) => b.trim()).filter(Boolean);
+          for (const b of bullets) {
+            const stripped = b.replace(/^[-•*]\s*/, '');
+            const blines = wrapLines(stripped, fontReg, bodySz, maxW - 14);
+            blines.forEach((bl, i) => {
+              ensureSpace(lineH);
+              if (i === 0) page.drawText('-', { x: M + 4, y, size: bodySz, font: fontBold, color: ink });
+              page.drawText(bl, { x: M + 14, y, size: bodySz, font: fontReg, color: ink });
+              y -= lineH;
+            });
+          }
+          y -= 5 * factor;
+        }
+      }
+
+      if (state.education.length) {
+        drawHeading('Education');
+        for (const ed of state.education) {
+          ensureSpace(28 * factor);
+          page.drawText(clean(ed.degree || ''), { x: M, y, size: 10.5 * factor, font: fontBold, color: ink });
+          const dt = clean(ed.dates || '');
+          const dw = fontBold.widthOfTextAtSize(dt, 9.5 * factor);
+          page.drawText(dt, { x: PAGE_W - M - dw, y, size: 9.5 * factor, font: fontBold, color: muted });
+          y -= 13 * factor;
+          const sub = [ed.school, ed.note].filter(Boolean).join(' — ');
+          page.drawText(clean(sub), { x: M, y, size: 9.5 * factor, font: fontItal, color: muted });
+          y -= 15 * factor;
+        }
+      }
+
+      if (state.skills && state.skills.trim()) {
+        drawHeading('Skills & Certifications');
+        for (const rawLine of state.skills.split('\n').filter((l) => l.trim())) {
+          for (const wl of wrapLines(rawLine, fontReg, bodySz, maxW)) {
+            ensureSpace(lineH);
+            page.drawText(wl, { x: M, y, size: bodySz, font: fontReg, color: ink });
+            y -= lineH;
+          }
+        }
+      }
+
+      const bytes = await pdfDoc.save();
+      const safeName = (state.name || 'Resume').replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '');
+      Benchwork.downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${safeName}_ATS_Resume.pdf`);
+      Benchwork.showToast('Clean ATS vector PDF downloaded ($0, 0 bytes uploaded — no download ambush!).');
+    }
+
+    document.getElementById('btn-add-exp').onclick = () => {
+      state.experience.push({ role: 'New Role', company: 'Company Name', dates: '2024 – Present', loc: 'City, ST', bullets: 'Delivered measurable result using X, improving Y by Z%.' });
+      saveState(); renderEditors(); renderPreview();
+    };
+    document.getElementById('btn-add-edu').onclick = () => {
+      state.education.push({ degree: 'Degree / Certification', school: 'Institution', dates: '2022', note: '' });
+      saveState(); renderEditors(); renderPreview();
+    };
+    document.getElementById('btn-fit-page').onclick = () => {
+      let s = 100;
+      while (s > 82) {
+        state.scale = s;
+        if (estimatePdfLines() <= 695) break;
+        s -= 2;
+      }
+      document.getElementById('r-scale').value = state.scale;
+      document.getElementById('r-scale-lbl').textContent = state.scale + '%';
+      saveState();
+      renderPreview();
+    };
+    document.getElementById('btn-xray').onclick = () => {
+      xrayMode = !xrayMode;
+      document.getElementById('btn-xray').textContent = xrayMode ? 'Visual Preview' : 'ATS X-Ray';
+      renderPreview();
+    };
+    document.getElementById('btn-download-pdf').onclick = exportVectorPdf;
+    document.getElementById('btn-export-json').onclick = () => {
+      Benchwork.downloadBlob(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }), 'benchwork_resume_backup.json');
+    };
+    document.getElementById('input-import-json').onchange = (ev) => {
+      const f = ev.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          state = JSON.parse(reader.result);
+          saveState(); bindInputs(); renderEditors(); renderPreview();
+        } catch (_) { alert('Invalid JSON backup file.'); }
+      };
+      reader.readAsText(f);
+    };
+    document.getElementById('btn-reset-sample').onclick = () => {
+      state = JSON.parse(JSON.stringify(SAMPLE));
+      saveState(); bindInputs(); renderEditors(); renderPreview();
+    };
+
+    bindInputs();
+    renderEditors();
+    renderPreview();
+  </script>
+</body>
+</html>
